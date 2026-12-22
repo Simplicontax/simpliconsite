@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="site.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"AccountingService","@id":"https://www.simplicontax.com/#business","name":"Simplicon Tax","legalName":"Simplicon Tax Advisors LLP","url":"https://www.simplicontax.com/","logo":"https://www.simplicontax.com/simplicon-logo-transparent.png","image":"https://www.simplicontax.com/simplicon-logo-transparent.png","description":"Tax preparation and filing support for individuals and businesses in the United States, India, United Kingdom and Canada.","email":"info@simplicontax.com","telephone":["+1-424-302-5536","+91-7093-207-787","+91-7095-725-073"],"priceRange":"$$","address":{"@type":"PostalAddress","streetAddress":"4070 Winterberry Road","addressLocality":"Cumming","addressRegion":"GA","postalCode":"30040","addressCountry":"US"},"areaServed":[{"@type":"Country","name":"United States"},{"@type":"Country","name":"India"},{"@type":"Country","name":"United Kingdom"},{"@type":"Country","name":"Canada"}],"hasOfferCatalog":{"@type":"OfferCatalog","name":"Tax filing services","itemListElement":[{"@type":"Offer","itemOffered":{"@type":"Service","name":"US tax filing"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"India income tax return filing"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Cross-border tax filing"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"ITIN application support"}}]}},{"@type":"WebSite","@id":"https://www.simplicontax.com/#website","url":"https://www.simplicontax.com/","name":"Simplicon Tax","publisher":{"@id":"https://www.simplicontax.com/#business"},"inLanguage":"en"}]}</script></head>
-<body>
+<body id="top">
     <header class="site-header" id="siteHeader">
         <div class="container header-inner">
             <a href="/" class="site-logo"><img src="/simplicon-logo-transparent.png" alt="Simplicon Tax"></a>
@@ -27,13 +27,34 @@
             <div class="container hero-layout">
                 <div class="hero-copy">
 
-                    <h1>US &amp; India tax filing.<br><em>One secure, organized experience.</em></h1>
+                    <h1><span class="hero-region">US <span class="hero-amp">&amp;</span> India</span> <span class="hero-subject">tax filing.</span> <em>One secure, <span class="hero-promise">organized experience.</span></em></h1>
                     <p>Expert support for individuals and businesses filing across the United States, United Kingdom, Canada and India.</p>
                     <div class="hero-actions"><a href="/portal" class="button button-primary">Open secure portal <span>→</span></a><a href="#services" class="button button-secondary">Explore our services</a></div>
                     <div class="hero-proof"><div class="proof-avatars"><span>US</span><span>UK</span><span>CA</span><span>IN</span></div><div><strong>8 years</strong><small>Specialist-led tax support</small></div><div class="proof-divider"></div><div><strong>4 countries</strong><small>Coordinated global filings</small></div></div>
                 </div>
                 <div class="hero-visual" aria-label="Simplicon secure filing workflow illustration">
                     <div class="visual-orbit orbit-one"></div><div class="visual-orbit orbit-two"></div>
+                    <svg class="filing-flow" viewBox="0 0 600 600" aria-hidden="true">
+                        <path d="M110 515 C-95 355 0 118 197 78 S640 190 550 398 Q520 525 325 545"/>
+                        <path d="M110 515 C-95 355 0 118 197 78 S640 190 550 398 Q520 525 325 545"/>
+                    </svg>
+                    <div class="hero-papers" aria-hidden="true">
+                        <div class="tax-sheet">
+                            <header><b>W-2</b><span>FORM<br>2026</span></header>
+                            <strong>Wage and Tax Statement</strong>
+                            <section><span>Employer identification no.</span><span>Wages, tips</span><span>Federal tax</span><span>Social security wages</span></section>
+                        </div>
+                        <div class="tax-sheet">
+                            <header><b>1099</b><span>FORM<br>2026</span></header>
+                            <strong>Nonemployee Compensation</strong>
+                            <section><span>Payer’s name and address</span><span>Payments</span><span>Tax withheld</span><span>Recipient identification no.</span></section>
+                        </div>
+                        <div class="tax-sheet">
+                            <header><b>1040</b><span>FORM<br>2026</span></header>
+                            <strong>U.S. Individual Income Tax Return</strong>
+                            <section><span>First name and initial</span><span>Income</span><span>Deductions</span><span>Adjusted gross income</span></section>
+                        </div>
+                    </div>
                     <div class="hero-dashboard">
                         <div class="dashboard-top"><span class="dashboard-mark">S</span><div><strong>Your filing workspace</strong><small>Secure client workflow</small></div><b>Secure</b></div>
                         <div class="dashboard-progress"><div><span>Filing progress</span><strong>In progress</strong></div><div class="progress-bar"><i></i></div></div>
@@ -47,6 +68,68 @@
         </section>
 
         <section class="trust-strip"><div class="container trust-grid"><span>Clear, fixed pricing</span><span>Private document workspace</span><span>Year-round specialist access</span><span>Cross-border coordination</span></div></section>
+
+        <section class="tax-section" id="tax-calculator" aria-labelledby="taxHeading">
+            <div class="container">
+                <div class="tax-intro">
+                    <div class="section-heading"><span class="eyebrow">Free tax calculator</span><h2 id="taxHeading">A little clarity.<br>Ahead of tax season.</h2><p>See where you stand with a quick US federal refund estimate. Adjust the numbers, understand the breakdown, and take your next step with confidence.</p></div>
+                    <div class="tax-benefits"><span>✓ No sign-up needed</span><span>✓ Instant results</span><span>✓ Your numbers stay in your browser</span></div>
+                </div>
+                <noscript><p>This calculator needs JavaScript. Enable it to estimate your refund, or <a href="/contact">contact our tax team</a>.</p></noscript>
+                <div class="tax-workspace">
+                    <form id="taxCalculator" class="tax-form" aria-label="Federal tax refund estimator" aria-describedby="taxScope">
+                        <div class="tax-form-top"><div><span class="tax-step-label">01 / Your details</span><h3>Let’s start with the basics.</h3></div><button type="reset" class="tax-reset">Reset <span aria-hidden="true">↺</span></button></div>
+                        <div class="tax-select-grid">
+                            <div class="tax-field"><label for="taxYear">Tax year</label><select id="taxYear" name="year"><option value="2026" selected>2026 · File in 2027</option><option value="2025">2025 · File in 2026</option><option value="2024">2024 · Filed in 2025</option><option value="2023">2023 · Filed in 2024</option><option value="2022">2022 · Filed in 2023</option><option value="2021">2021 · Filed in 2022</option><option value="2020">2020 · Filed in 2021</option></select></div>
+                            <div class="tax-field"><label for="taxStatus">Filing status</label><select id="taxStatus" name="status" aria-describedby="taxStatusHelp"><option value="single">Single</option><option value="joint">Married filing jointly</option><option value="head">Head of household</option><option value="separate">Married filing separately</option><option value="surviving">Qualifying surviving spouse</option></select></div>
+                        </div>
+                        <p class="tax-help" id="taxStatusHelp">Select the status you qualify for. For a joint return, include both spouses’ W-2 amounts.</p>
+                        <div class="tax-field tax-money-field">
+                            <div class="tax-label-row"><label for="taxWages">Annual W-2 wages</label><span>W-2, Box 1</span></div>
+                            <div class="tax-number"><button type="button" data-tax-step="taxWages" data-delta="-1000" aria-label="Decrease annual wages by 1,000 dollars">−</button><span aria-hidden="true">$</span><input id="taxWages" name="wages" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" value="65000" required aria-describedby="taxWagesHelp taxError"><button type="button" data-tax-step="taxWages" data-delta="1000" aria-label="Increase annual wages by 1,000 dollars">+</button></div>
+                            <input class="tax-range" type="range" name="wageRange" min="0" max="250000" step="500" value="65000" aria-label="Adjust annual W-2 wages" aria-describedby="taxWagesHelp">
+                            <div class="tax-range-labels" aria-hidden="true"><span>$0</span><span>$125k</span><span>$250k</span></div>
+                            <p class="tax-help" id="taxWagesHelp">Use projected full-year taxable wages, after payroll pre-tax deductions.</p>
+                        </div>
+                        <div class="tax-field tax-money-field">
+                            <div class="tax-label-row"><label for="taxWithheld">Federal income tax withheld</label><span>W-2, Box 2</span></div>
+                            <div class="tax-number"><button type="button" data-tax-step="taxWithheld" data-delta="-250" aria-label="Decrease withholding by 250 dollars">−</button><span aria-hidden="true">$</span><input id="taxWithheld" name="withheld" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" value="8000" required aria-describedby="taxWithheldHelp taxError"><button type="button" data-tax-step="taxWithheld" data-delta="250" aria-label="Increase withholding by 250 dollars">+</button></div>
+                            <input class="tax-range" type="range" name="withheldRange" min="0" max="60000" step="100" value="8000" aria-label="Adjust federal income tax withheld" aria-describedby="taxWithheldHelp">
+                            <div class="tax-range-labels" aria-hidden="true"><span>$0</span><span>$30k</span><span>$60k</span></div>
+                            <p class="tax-help" id="taxWithheldHelp">Use the full-year total. Exclude state tax, Social Security and Medicare.</p>
+                        </div>
+                        <p class="tax-help" id="taxRangeNote" hidden>Your typed amounts are used in full, even when they exceed the slider’s range.</p>
+                        <div class="tax-extra-grid"><div class="tax-field tax-extra-field"><label for="taxSelfEmployment">Self-employment profit ($)</label><input id="taxSelfEmployment" name="taxSelfEmployment" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" value="0" required aria-describedby="taxSelfEmploymentHelp taxError"><p class="tax-help" id="taxSelfEmploymentHelp">Net profit after business expenses, including freelance and gig work. Assumes one self-employed person.</p></div><div class="tax-field tax-extra-field"><label for="taxOtherIncome">Other ordinary income ($)</label><input id="taxOtherIncome" name="taxOtherIncome" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" value="0" required aria-describedby="taxOtherIncomeHelp taxError"><p class="tax-help" id="taxOtherIncomeHelp">Taxable interest and unemployment. Exclude capital gains, qualified dividends, Social Security benefits and foreign income.</p></div><div class="tax-field tax-extra-field"><label for="taxSocialWages">Your Social Security wages ($)</label><input id="taxSocialWages" name="taxSocialWages" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" value="0" required aria-describedby="taxSocialWagesHelp taxError"><p class="tax-help" id="taxSocialWagesHelp">W-2 Box 3 wages for the person with self-employment profit. Used for the Social Security tax cap. Enter 0 if none.</p></div><div class="tax-field tax-extra-field"><label for="taxPayments">Estimated federal payments ($)</label><input id="taxPayments" name="taxPayments" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" value="0" required aria-describedby="taxPaymentsHelp taxError"><p class="tax-help" id="taxPaymentsHelp">Quarterly estimated payments already made. Do not repeat W-2 withholding.</p></div></div>
+                        <div class="tax-children-row"><div><label for="taxChildren">Qualifying children under <span id="taxAge">17</span></label><p class="tax-help">Age at the end of the selected tax year.</p></div><div class="tax-number tax-child-number"><button type="button" data-tax-step="taxChildren" data-delta="-1" aria-label="Remove one qualifying child">−</button><input id="taxChildren" name="children" type="number" inputmode="numeric" min="0" max="10" step="1" value="0" required aria-describedby="taxCreditHelp taxError"><button type="button" data-tax-step="taxChildren" data-delta="1" aria-label="Add one qualifying child">+</button></div></div>
+                        <div id="tax2021" hidden>
+                            <div class="tax-extra-grid">
+                                <div class="tax-field tax-extra-field"><label for="taxYounger">Of these, children under 6</label><input type="number" id="taxYounger" min="0" max="10" value="0" required></div>
+                                <div class="tax-field tax-extra-field"><label for="taxAdvance">2021 advance child credit received ($)</label><input type="number" id="taxAdvance" min="0" max="1000000" step=".01" value="0" required></div>
+                            </div>
+                            <p class="tax-help">Assumes you qualify for full refundability based on US residency. Enter all advance payments. Repayment protection is excluded.</p>
+                        </div>
+                        <label class="tax-checkbox" for="taxCreditEligible"><input id="taxCreditEligible" name="creditEligible" type="checkbox" aria-describedby="taxCreditHelp"><span>Include the Child Tax Credit — I meet the eligibility rules.</span></label>
+                        <p class="tax-help" id="taxCreditHelp">Requires qualifying SSNs for you (or one spouse on a joint return) and each child, plus relationship, residency, support and dependent requirements. <a href="https://www.irs.gov/credits-deductions/individuals/child-tax-credit" target="_blank" rel="noopener noreferrer">Check IRS eligibility ↗</a></p>
+<div class="tax-field tax-extra-field"><label for="taxDependents">Other qualifying dependents</label><input id="taxDependents" name="taxDependents" type="number" inputmode="numeric" min="0" max="10" step="1" value="0" required aria-describedby="taxDependentsHelp taxError"><p class="tax-help" id="taxDependentsHelp">Dependents who do not qualify for the child credit, such as eligible older children or parents. Do not count anyone twice.</p></div><label class="tax-checkbox"><input id="taxDependentEligible" type="checkbox"><span>Include the Credit for Other Dependents — these dependents meet IRS eligibility rules.</span></label><p class="tax-help"><a href="https://www.irs.gov/credits-deductions/individuals/child-tax-credit-and-credit-for-other-dependents" target="_blank" rel="noopener noreferrer">Check dependent eligibility ↗</a>. Up to $500 per eligible dependent, subject to income phaseout and tax liability.</p>
+                        <p id="taxError" class="tax-error" role="alert" hidden>Enter amounts from $0 to $1,000,000 (up to 2 decimal places), and whole numbers of children and other dependents from 0 to 10.</p>
+                    </form>
+                    <aside class="tax-result" aria-label="Your federal tax estimate">
+                        <div class="tax-result-top"><span class="tax-step-label">02 / Your estimate</span><span class="tax-year-badge">Tax year <span data-tax="year">2026</span></span></div>
+                        <p class="tax-result-label" data-tax="label">Estimated federal refund</p>
+                        <p class="tax-result-amount" data-tax="amount">—</p>
+                        <p class="tax-result-explanation" data-tax="explanation">Enter your details to see your estimate.</p>
+                        <div class="tax-rate-grid"><div><strong data-tax="effectiveRate">—</strong><span>Effective federal tax rate</span></div><div><strong data-tax="marginalRate">—</strong><span>Marginal tax bracket</span></div></div>
+                        <details class="tax-breakdown" open><summary>How we estimated it <span aria-hidden="true">+</span></summary><dl><div><dt>Adjusted gross income</dt><dd data-tax="adjustedIncome">—</dd></div><div><dt>Half of self-employment tax deduction</dt><dd data-tax="seDeduction">—</dd></div><div><dt>Standard deduction</dt><dd data-tax="deduction">—</dd></div><div><dt>Taxable income</dt><dd data-tax="taxableIncome">—</dd></div><div><dt>Income tax before credits</dt><dd data-tax="grossTax">—</dd></div><div><dt>Child credit applied to tax</dt><dd data-tax="childCredit">—</dd></div><div><dt>Other dependent credit</dt><dd data-tax="dependentCredit">—</dd></div><div><dt>Self-employment tax</dt><dd data-tax="seTax">—</dd></div><div class="tax-breakdown-total"><dt>Total federal tax after credits</dt><dd data-tax="netTax">—</dd></div><div><dt>Federal tax withheld</dt><dd data-tax="withheld">—</dd></div><div><dt>Estimated federal payments</dt><dd data-tax="estimatedPayments">—</dd></div><div id="advanceRow" hidden><dt>Advance credit already received</dt><dd data-tax="advance">—</dd></div><div><dt>Refundable child credit</dt><dd data-tax="refundableCredit">—</dd></div></dl></details>
+                        <p class="tax-credit-note" id="taxCreditNote" hidden>Child credits are included only when you confirm eligibility. EITC and credits beyond child and other dependent credits are not included.</p>
+                        <a href="/portal?mode=signup" class="button tax-cta">File with Simplicon Tax <span aria-hidden="true">→</span></a>
+                        <p class="tax-result-footnote">Have a more complex return? <a href="/contact">Talk to a specialist →</a></p>
+                    </aside>
+                </div>
+                <details class="tax-assumptions"><summary>What’s included in this estimate?</summary><div id="taxScope"><p>A simplified federal income tax estimate for US residents under 65 who are not blind and cannot be claimed as dependents. Includes W-2 wages, net self-employment profit, other ordinary income, federal estimated payments, the standard deduction, and eligible child and other dependent credits when confirmed. Self-employment tax assumes one self-employed person and uses that person’s Box 3 wages. Includes the deduction for half of self-employment tax. For married filing separately, assumes your spouse does not itemize.</p><p>Excludes state and local taxes, EITC, other credits, qualified business income (QBI), itemized and additional deductions, capital gains, qualified dividends and foreign income, AMT, additional Medicare tax, penalties and the alternative refundable-credit calculation for families with 3+ children. Uses tax brackets rather than IRS tax-table rounding. Your actual refund or balance may differ; this is not a filed return or tax advice.</p><p>Historical estimates exclude pandemic relief payments, special unemployment exclusions and prior-year earnings elections. <a href="https://www.irs.gov/forms-pubs/prior-year">Prior-year IRS forms</a> · <a href="https://www.irs.gov/irb/2025-45_IRB" target="_blank" rel="noopener noreferrer">IRS 2026 figures</a>, <a href="https://www.irs.gov/filing/federal-income-tax-rates-and-brackets" target="_blank" rel="noopener noreferrer">2025 tax brackets</a> and <a href="https://www.irs.gov/credits-deductions/individuals/child-tax-credit" target="_blank" rel="noopener noreferrer">Child Tax Credit rules</a>.</p></div></details>
+                <p class="tax-scope-note">Federal estimate only · Standard deduction · EITC and state taxes not included · Sample numbers shown — enter your own.</p>
+                <span class="tax-sr-only" role="status" aria-live="polite" aria-atomic="true" data-tax="announcement"></span>
+            </div>
+        </section>
 
         <section class="services-section" id="services"><div class="container">
             <div class="section-heading centered"><span class="eyebrow">Our services</span><h2>Everything you need to file with confidence</h2><p>From a straightforward individual return to complex business and cross-border matters, your filing stays organized in one secure workspace.</p></div>
@@ -78,7 +161,9 @@
         <section class="final-cta"><div class="container final-cta-inner"><div><span>Ready when you are</span><h2>Make this tax season simpler.</h2></div><div><p>Start a secure request and let our specialists guide the next step.</p><a href="/portal" class="button button-primary">Get started securely <span>→</span></a></div></div></section>
     </main>
 
-    <footer class="site-footer"><div class="container"><div class="footer-main"><div class="footer-brand"><img src="/simplicon-logo-transparent.png" alt="Simplicon Tax"><p>Specialist tax filing and advisory support across the US, UK, Canada and India.</p></div><div><h3>Services</h3><a href="/us-tax-filing">US tax filing</a><a href="/india-tax-filing">India tax filing</a><a href="/services">Individual filing</a><a href="/services">Business filing</a><a href="/services">Cross-border tax</a><a href="/services#itin">ITIN services</a></div><div><h3>Company</h3><a href="/about">About us</a><a href="/pricing">Pricing</a><a href="/resources">Resources</a><a href="/refund-status">Refund Status</a><a href="/contact">Contact</a><a href="/portal">Client portal</a></div><div><h3>Contact</h3><a href="mailto:info@simplicontax.com">info@simplicontax.com</a><a href="tel:+14243025536">+1 424-302-5536</a><a href="tel:+917093207787">+91 7093-207-787</a><a href="tel:+917095725073">+91 7095-725-073</a><address><strong>Registered address</strong>4070 Winterberry Road<br>Cumming, GA, 30040, USA</address></div></div><div class="footer-bottom"><span>© 2026 Simplicon Tax Advisors LLP</span><span>Registered as Simplicon Tax Advisors LLP · Trading as Simplicon Tax</span></div></div></footer>
+    <footer class="site-footer"><div class="container"><div class="footer-main"><div class="footer-brand"><img src="/simplicon-logo-transparent.png" alt="Simplicon Tax"><p>Specialist tax filing and advisory support across the US, UK, Canada and India.</p></div><div><h3>Services</h3><a href="/us-tax-filing">US tax filing</a><a href="/india-tax-filing">India tax filing</a><a href="/services">Individual filing</a><a href="/services">Business filing</a><a href="/services">Cross-border tax</a><a href="/services#itin">ITIN services</a></div><div><h3>Company</h3><a href="/about">About us</a><a href="/pricing">Pricing</a><a href="/resources">Resources</a><a href="/refund-status">Refund Status</a><a href="/contact">Contact</a><a href="/portal">Client portal</a></div><div><h3>Contact</h3><a href="mailto:info@simplicontax.com">info@simplicontax.com</a><a href="tel:+14243025536">+1 424-302-5536</a><a href="tel:+917093207787">+91 7093-207-787</a><a href="tel:+917095725073">+91 7095-725-073</a><address><strong>Registered address</strong>4070 Winterberry Road<br>Cumming, GA, 30040, USA</address></div></div><div class="footer-bottom"><span>© 2026 Simplicon Tax Advisors LLP</span><span>Registered as Simplicon Tax Advisors LLP · Trading as Simplicon Tax</span><a class="back-to-top" href="#top" aria-label="Back to top of page" title="Back to top"><span aria-hidden="true">↑</span></a></div></div></footer>
     <script type="module" src="/src/site.ts"></script>
+    <script type="module" src="/src/tax-calculator.ts"></script>
+    <script type="module" src="/src/hero.ts"></script>
 </body>
 </html>
