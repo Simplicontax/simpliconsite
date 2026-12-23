@@ -1,8 +1,10 @@
 import { mountFloatingContact } from './floating-contact';
+import { mountServices } from './services-menu';
 
 const header = document.getElementById('siteHeader');
 const toggle = document.getElementById('menuToggle');
 const nav = document.getElementById('siteNav');
+if (nav && toggle) mountServices(nav, toggle);
 
 toggle?.addEventListener('click', () => {
   const open = nav?.classList.toggle('open') ?? false;
@@ -177,3 +179,68 @@ document.getElementById('sendAnother')?.addEventListener('click', () => {
 });
 
 mountFloatingContact();
+
+// Fade individual groups within long sections as they cross either viewport edge.
+const fadeTargets = document.querySelectorAll<HTMLElement>([
+  'main > section:not(.tax-section,.trust-strip,.home-hero,.services-section) > .container',
+  '.tax-intro', '.tax-form > div', '.tax-breakdown', '.services-section .section-heading',
+  '.services-grid-modern > article', '.hero-copy', '.hero-visual', '.review-viewport'
+].join(','));
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let queued = false;
+function scheduleFade() {
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(() => {
+    queued = false;
+    const top = header?.getBoundingClientRect().bottom ?? 0;
+    const band = Math.min(190, (innerHeight - top) * .27);
+    const values = Array.from(fadeTargets, el => {
+      const rect = el.getBoundingClientRect();
+      const visible = Math.min(rect.bottom - top, innerHeight - rect.top);
+      return reduced.matches || scrollY < 3 ? 1 : .12 + .88 * Math.min(1, Math.max(0, visible / band));
+    });
+    fadeTargets.forEach((el,i) => el.style.setProperty('--scroll-opacity', values[i].toFixed(3)));
+  });
+}
+window.addEventListener('scroll', scheduleFade, { passive: true });
+window.addEventListener('resize', scheduleFade);
+reduced.addEventListener('change', scheduleFade);
+new ResizeObserver(scheduleFade).observe(document.body);
+scheduleFade();
+
+// Keep pointer coordinates relative to stationary containers, even as their layers tilt.
+const pointerMotion = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+document.querySelectorAll<HTMLElement>('.home-hero, .site-header .site-logo').forEach(surface => {
+  const logo = surface.classList.contains('site-logo');
+  let frame = 0;
+  const reset = () => {
+    cancelAnimationFrame(frame);
+    surface.style.removeProperty('--tilt');
+    surface.style.removeProperty('--lift');
+    surface.style.removeProperty('--light-x');
+    surface.style.removeProperty('--light-y');
+    surface.style.removeProperty('--orbit-x');
+    surface.style.removeProperty('--orbit-y');
+  };
+  surface.addEventListener('pointermove', event => {
+    if (!pointerMotion.matches || event.pointerType === 'touch') return;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      const box = surface.getBoundingClientRect();
+      const x = (event.clientX - box.left) / box.width;
+      const y = (event.clientY - box.top) / box.height;
+      if (!logo) {
+        surface.style.setProperty('--orbit-x', (x - .5) * 100 + 'px');
+        surface.style.setProperty('--orbit-y', (y - .5) * 76 + 'px');
+      }
+      surface.style.setProperty('--tilt', (x - .5) * (logo ? 10 : 13) + 'deg');
+      surface.style.setProperty('--lift', (.5 - y) * (logo ? 8 : 9) + 'deg');
+      surface.style.setProperty('--light-x', x * 100 + '%');
+      surface.style.setProperty('--light-y', y * 100 + '%');
+    });
+  });
+  surface.addEventListener('pointerleave', reset);
+  surface.addEventListener('pointercancel', reset);
+  pointerMotion.addEventListener('change', reset);
+});
