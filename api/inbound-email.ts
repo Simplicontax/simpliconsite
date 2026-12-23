@@ -44,13 +44,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // Cloudmailin normalized / original format support
     const headers = payload.headers ?? {};
+    const to = [headers.to,headers.To].flat().filter(Boolean).map(String);
+    if (!to.some(address=>extractEmail(address)==='support@simplicontax.com')) return res.status(200).json({message:'Not addressed to support'});
     const subject: string = headers.subject ?? headers.Subject ?? '';
-    const fromRaw: string = payload.envelope?.from ?? headers.from ?? headers.From ?? '';
+    const fromRaw: string = headers.from ?? headers.From ?? payload.envelope?.from ?? '';
     const senderEmail = extractEmail(fromRaw);
     const plainText: string = payload.reply_plain ?? payload.plain ?? '';
     const rawMessageId: string = headers['message-id'] ?? headers['Message-ID'] ?? headers['message_id'] ?? '';
 
-    if (!subject || !senderEmail) {
+    if (!subject || !senderEmail || senderEmail==='support@simplicontax.com') {
       return res.status(200).json({ message: 'Missing subject or sender, ignored' });
     }
 
@@ -65,22 +67,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
 
-    const [{ data: ticket, error: ticketError }, { data: profile }] = await Promise.all([
-      admin.from('tickets').select('id,requester_id,assigned_to').ilike('ticket_number', ticketNumber).maybeSingle(),
-      admin.from('profiles').select('id,email,active,role').ilike('email', senderEmail).eq('active', true).maybeSingle(),
+    const [{ data: ticket, error: ticketError }, { data: profile, error: profileError }] = await Promise.all([
+      admin.from('tickets').select('id,requester_id,requester_email,owner:profiles!tickets_requester_id_fkey(role)').ilike('ticket_number', ticketNumber).maybeSingle(),
+      admin.from('profiles').select('id,email,active,role,staff_role').eq('email', senderEmail.toLowerCase()).maybeSingle(),
     ]);
     if (ticketError) throw ticketError;
     if (!ticket) return res.status(200).json({ message: `Ticket ${ticketNumber} not found, ignored` });
 
-    // If sender has a profile, verify they're a participant
-    if (profile && profile.role !== 'admin' && ticket.requester_id !== profile.id && ticket.assigned_to !== profile.id) {
+    if (profileError) throw profileError;
+    // A manual contact without an account must match the recorded requester.
+    if (profile ? !profile.active || profile.role!=='client' || profile.id!==ticket.requester_id
+            : (ticket.owner as unknown as {role:string})?.role!=='admin' || ticket.requester_email?.toLowerCase() !== senderEmail) {
       return res.status(200).json({ message: 'Sender not a ticket participant, ignored' });
     }
 
     // Attribute to profile if known, otherwise to the ticket requester
     const authorId = profile ? profile.id : ticket.requester_id;
 
-    const sourceMessageId = rawMessageId.trim().toLowerCase() || `cloudmailin:${senderEmail}:${Date.now()}`;
+    const sourceMessageId = rawMessageId.trim().toLowerCase().replace(/^<|>$/g,'') || emailCommentId(ticket.id+senderEmail+body);
     const commentId = emailCommentId(sourceMessageId);
 
     let { error } = await admin.from('ticket_comments').insert({ id: commentId, ticket_id: ticket.id, author_id: authorId, body, is_system: false, email_message_id: sourceMessageId });
@@ -91,7 +95,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (error && error.code !== '23505') throw error;
 
     const result = error?.code === '23505' ? 'duplicate' : 'imported';
-    console.info('Inbound email webhook:', { ticketNumber, senderEmail, result });
+    console.info('Inbound email webhook:', { ticketNumber, result });
     return res.status(200).json({ message: result, ticketNumber, author: authorId });
   } catch (error) {
     console.error('Inbound email webhook failed:', error instanceof Error ? error.message : error);

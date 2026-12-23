@@ -11,17 +11,27 @@
     "deploy:netlify": "npm run build && npx netlify deploy --prod --dir=dist"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@types/mailparser": "^3.4.6",
     "@types/node": "^24.13.3",
     "@types/nodemailer": "^8.0.1",
+    "@types/yauzl": "^3.4.0",
     "@vercel/node": "^12.0.0",
+    "exceljs": "^4.4.0",
+    "fflate": "^0.8.4",
     "typescript": "^5.3.0",
     "vite": "^5.0.0"
   },
   "dependencies": {
+    "@e965/xlsx": "^0.20.3",
+    "@hyzyla/pdfium": "^3.0.1",
+    "@matbee/libreoffice-converter": "^2.7.2",
     "@supabase/supabase-js": "^2.112.3",
     "imapflow": "^1.7.8",
     "mailparser": "^3.9.20",
-    "nodemailer": "^9.0.5"
+    "nodemailer": "^9.0.5",
+    "officeparser": "^8.4.1",
+    "sharp": "^0.35.6",
+    "yauzl": "^3.4.0"
   }
 }

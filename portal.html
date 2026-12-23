@@ -9,6 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="portal.css">
+    <link rel="stylesheet" href="workspace.css">
 </head>
 <body data-role="client" class="app-initializing">
     <div class="app-bootstrap" id="appBootstrap" role="status" aria-live="polite">
@@ -37,11 +38,12 @@
                 <p id="authSubtitle">Use the email address connected to your account.</p>
                 <div class="auth-tabs"><button class="active" data-auth-mode="signin">Sign in</button><button data-auth-mode="signup">Create account</button></div>
                 <form id="authForm">
-                    <label class="signup-field hidden">Full name<input id="authName" autocomplete="name" placeholder="Your full name"></label>
                     <label>Email address<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
-                    <label>Password<input id="authPassword" type="password" autocomplete="current-password" required minlength="8" placeholder="At least 8 characters"></label>
+                    <label><span id="authPasswordLabel">Password</span><input id="authPassword" type="password" autocomplete="current-password" required minlength="8" placeholder="At least 8 characters"></label>
                     <button type="submit" class="auth-submit" id="authSubmit">Sign in securely <span>→</span></button>
                 </form>
+                <button type="button" class="auth-submit hidden" id="openOrganizer">Start Tax Organizer <span>→</span></button>
+                <p class="auth-error" id="organizerSignInStatus" role="status"></p>
                 <button class="forgot-link" id="forgotPassword">Forgot password?</button>
                 <div class="social-auth" aria-label="Client sign-in options">
                     <span>Or continue with</span>
@@ -58,13 +60,91 @@
         </div>
     </section>
 
+    <main class="filing-questionnaire hidden" id="filingQuestionnaire" aria-labelledby="filingQuestionnaireTitle">
+        <header class="filing-questionnaire-header">
+            <div class="filing-questionnaire-header-inner">
+                <img src="/simplicon-logo-transparent.png" alt="Simplicon Tax">
+                <nav class="filing-steps" aria-label="Questionnaire levels">
+                    <button type="button"><b>1</b>Overview</button>
+                    <button type="button"><b>2</b>Other items</button>
+                    <button type="button"><b>3</b>Bank</button>
+                    <button type="button"><b>4</b>Documents</button>
+                </nav>
+                <button type="button" id="leaveFilingQuestionnaire"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Workspace</button>
+            </div>
+        </header>
+        <div class="filing-questionnaire-body">
+            <section id="filingLevelOne" aria-labelledby="filingQuestionnaireTitle">
+                <div class="filing-questionnaire-intro">
+                    <span>Level 1 of 4</span>
+                    <h1 id="filingQuestionnaireTitle" tabindex="-1">Tax Questionnaire</h1>
+                    <p>Answer for the tax year you’re filing. If you’re filing jointly, include your spouse’s answers too.</p>
+                </div>
+                <form id="filingLevelOneForm">
+                    <div id="filingLevelOneQuestions"></div>
+                    <div class="filing-questionnaire-actions">
+                        <button type="button" id="retryFilingQuestionnaire" class="hidden">Try again</button>
+                        <button type="submit" id="continueFilingQuestionnaire">Continue</button>
+                    </div>
+                </form>
+            </section>
+            <section class="filing-questionnaire-next hidden" id="filingLevelTwo" aria-labelledby="filingLevelTwoTitle">
+                <div class="filing-questionnaire-intro"><span>Level 2 of 4</span><h2 id="filingLevelTwoTitle" tabindex="-1">Other tax items</h2><p>These questions cover benefits, refunds and other payments for the same tax year.</p></div>
+                <form id="filingLevelTwoForm">
+                    <div id="filingLevelTwoQuestions"></div>
+                    <div class="filing-questionnaire-actions"><button type="submit">Continue</button></div>
+                </form>
+            </section>
+            <section class="filing-questionnaire-next hidden" id="filingLevelThree" aria-labelledby="filingLevelThreeTitle">
+                <div class="filing-questionnaire-intro"><span>Level 3 of 4</span><h2 id="filingLevelThreeTitle" tabindex="-1">Bank details</h2><p>You can provide an account for direct deposit or share your bank details later.</p></div>
+                <form id="filingBankForm">
+                    <label class="filing-questionnaire-field">How would you like to provide your bank details?
+                        <select name="method" required>
+                            <option value="">Choose an option</option>
+                            <option value="direct_deposit">Enter bank details</option>
+                            <option value="later">Provide later</option>
+                        </select>
+                    </label>
+                    <fieldset class="filing-bank-fields hidden" disabled>
+                        <label class="filing-questionnaire-field">Bank or credit union name<input name="bankName" maxlength="120" required></label>
+                        <label class="filing-questionnaire-field">Account type<select name="accountType" required><option value="">Select account type</option><option value="checking">Checking</option><option value="savings">Savings</option></select></label>
+                        <label class="filing-questionnaire-field">Routing number<input name="routingNumber" inputmode="numeric" pattern="[0-9]{9}" maxlength="9" autocomplete="off" required></label>
+                        <label class="filing-questionnaire-field">Account number<input name="accountNumber" type="password" pattern="[A-Za-z0-9\-]{1,17}" maxlength="17" autocomplete="off" required></label>
+                    </fieldset>
+                    <div class="filing-questionnaire-actions"><button type="submit">Continue</button></div>
+                </form>
+            </section>
+            <section class="filing-questionnaire-next hidden" id="filingLevelFour" aria-labelledby="filingLevelFourTitle">
+                <div class="filing-questionnaire-intro"><span>Level 4 of 4</span><h2 id="filingLevelFourTitle" tabindex="-1">Your document checklist</h2><p>Gather your completed copies. The IRS PDFs are for reference. After submitting, you can upload your documents in your ticket.</p></div>
+                <ul class="filing-document-list" id="filingDocumentList"></ul>
+                <form id="filingSubmitForm">
+                    <label class="filing-questionnaire-field filing-tax-year">Tax year<input name="taxYear" type="number" inputmode="numeric" min="2000" step="1" required></label>
+                    <div class="filing-questionnaire-actions"><button type="submit">Submit</button></div>
+                </form>
+            </section>
+            <section class="hidden" id="filingReceipt" aria-labelledby="filingReceiptTitle">
+                <div class="filing-questionnaire-intro"><h2 id="filingReceiptTitle" tabindex="-1">Questionnaire submitted</h2><p>Your tax team can now review your request. Use your ticket to upload documents or send a message.</p></div>
+                <button type="button" id="openFilingTicket">Open ticket</button>
+            </section>
+            <p class="filing-questionnaire-error" id="filingQuestionnaireError" role="alert"></p>
+        </div>
+    </main>
+
+    <main id="callWorkspace" class="hidden">
+        <header><img src="/simplicon-logo-transparent.png" alt="Simplicon Tax"><button id="callLogout">Sign out</button></header>
+        <section><span class="eyebrow">Tax assistant</span><h1>Organizer follow-up</h1>
+            <p>Record answers confirmed during an admin-connected call. Skip any unanswered questions.</p>
+            <div class="call-tools"><input id="callSearch" type="search" aria-label="Search clients" placeholder="Search by client name"><button id="refreshCalls">Refresh</button></div>
+            <div id="callList"></div>
+        </section>
+    </main>
     <div class="portal-shell hidden" id="portalApp">
         <aside class="portal-sidebar" id="portalSidebar">
             <div class="portal-brand-block">
                 <a href="/" class="portal-brand" aria-label="Back to Simplicon home"><img src="/simplicon-logo-transparent.png" alt="Simplicon Tax"></a>
-
             </div>
             <nav class="portal-nav" aria-label="Workspace navigation">
+                <div class="team-only desk-logo"><img src="/favicon-96x96.png" alt=""><div>Simplicon<span>Tax workspace</span></div></div>
                 <span class="nav-section-label">Workspace</span>
                 <button class="portal-nav-item active" data-view="tickets">
                     <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v4a2.5 2.5 0 0 0 0 4v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4a2.5 2.5 0 0 0 0-4V6a2 2 0 0 1 2-2Z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span><span>Tickets</span><b id="ticketNavCount">0</b>
@@ -75,19 +155,20 @@
                 <button class="portal-nav-item admin-only" data-view="users" id="usersNavButton">
                     <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.4-3.2 2.2-5 5.5-5s5.1 1.8 5.5 5M16 7.5a2.5 2.5 0 0 1 0 5M16.5 14c2.5.3 3.8 1.9 4 4"/></svg></span><span>Users</span>
                 </button>
-                <button class="portal-nav-item" data-view="intake">
+                <button class="portal-nav-item client-only" data-view="intake">
                     <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/></svg></span><span>Getting started</span>
                 </button>
+
             </nav>
-            <div class="sidebar-support">
+            <div class="sidebar-support client-only">
                 <span class="support-status"><i></i> Service desk online</span>
                 <p>Questions about a request or document? Your tax team typically replies within one business day.</p>
-                <a href="mailto:info@simplicontax.com">Contact support <span>→</span></a>
+                <a href="mailto:support@simplicontax.com">Contact support <span>→</span></a>
             </div>
             <div class="sidebar-profile">
                 <span class="avatar">--</span>
                 <div><strong id="profileName">Account</strong><small id="profileRole">Authenticated workspace</small></div>
-                <button id="profileButton" class="sidebar-profile-button" aria-label="Open profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v.01M12 11v5"/></svg></button>
+                <button id="profileButton" class="sidebar-profile-button admin-only" aria-label="Open profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v.01M12 11v5"/></svg></button>
             </div>
             <button class="sidebar-signout" id="sidebarSignOutButton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5v14h5M14 8l4 4-4 4M8 12h10"/></svg><span>Sign out securely</span></button>
         </aside>
@@ -95,20 +176,20 @@
         <main class="portal-main">
             <header class="portal-topbar">
                 <button class="mobile-menu" id="mobileMenu" aria-label="Open navigation">☰</button>
-                <div class="topbar-heading">
+                <div class="topbar-heading"><div class="team-only desk-heading"><span>Workspace</span> / <strong id="deskHeading">Tickets</strong></div>
                     <div class="topbar-context"><span class="eyebrow">Secure filing workspace</span><span class="access-pill" id="topbarRole">Account access</span></div>
                     <h1><span id="greetingText">Welcome</span> <span id="greetingName"></span></h1>
                 </div>
                 <div class="topbar-actions">
 
 
-                    <button class="icon-button" id="notificationsButton" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg><span id="notificationDot" aria-hidden="true"></span></button>
+                    <button class="icon-button" id="notificationsButton" type="button" aria-label="Notifications" aria-controls="notificationDialog" aria-expanded="false" popovertarget="notificationDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg><span id="notificationDot" aria-hidden="true"></span></button>
                     <button class="primary-action client-only" id="newTicketButton">+ New ticket</button>
                     <div class="account-menu-wrap">
                         <button class="account-menu-trigger" id="accountMenuButton" aria-label="Open account menu" aria-expanded="false"><span class="avatar" id="topbarAvatar">--</span><span class="account-menu-copy"><strong id="topbarProfileName">Account</strong><small id="topbarProfileRole">Authenticated</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg></button>
                         <div class="account-menu hidden" id="accountMenu">
                             <div class="account-menu-heading"><span>Signed in as</span><strong id="accountMenuEmail"></strong></div>
-                            <button id="accountProfileButton"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20c.5-4 2.8-6 7-6s6.5 2 7 6"/></svg><span><strong>Profile details</strong><small>Contact information and role</small></span></button>
+                            <button id="accountProfileButton" class="admin-only"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20c.5-4 2.8-6 7-6s6.5 2 7 6"/></svg><span><strong>Edit my profile</strong><small>Contact information and job title</small></span></button>
                             <button id="accountSecurityButton"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span><strong>Security</strong><small>Change your password</small></span></button>
                             <div class="account-menu-divider"></div>
                             <button class="account-signout" id="signOutButton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5v14h5M14 8l4 4-4 4M8 12h10"/></svg><span><strong>Sign out</strong><small>End this secure session</small></span></button>
@@ -118,6 +199,12 @@
             </header>
 
 <section class="portal-content workspace-view" id="ticketsView">
+                <div class="team-only work-strip"><div class="work-title"><h2>My assignments</h2><button id="refreshWork" aria-label="Refresh assignments" title="Refresh assignments"><svg viewBox="0 0 24 24"><path d="M21 5v6h-6M21 11a9 9 0 1 0-2 7"/></svg></button></div><div class="desk-queues team-only"><button type="button" class="portal-nav-item" data-queue="all"><span>All assigned</span><b>0</b></button><button type="button" class="portal-nav-item" data-queue="unread"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z M3 6l9 7 9-7"/></svg></span><span>Unread</span><b>0</b></button>
+<button type="button" class="portal-nav-item" data-queue="priority"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4q4-3 8 0t7 0v10q-3 3-7 0t-8 0"/></svg></span><span>High priority</span><b>0</b></button>
+<button type="button" class="portal-nav-item" data-queue="review"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5z M9 2h6v4H9z M8 13l3 3 5-6"/></svg></span><span>For review</span><b>0</b></button>
+<button type="button" class="portal-nav-item" data-queue="waiting"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v5l3 2"/></svg></span><span>Awaiting client</span><b>0</b></button>
+<button type="button" class="portal-nav-item" data-queue="closed"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M8 12l3 3 5-6"/></svg></span><span>Completed</span><b>0</b></button>
+</div></div>
                 <div class="ticket-column">
                     <div class="section-toolbar">
                         <div><h2>Tickets <button class="document-ticket-add admin-only" id="newManualTicketButton" type="button" aria-label="Create a ticket for a customer" title="Create a ticket for a customer">+</button></h2><p>Track filings, requests and document reviews.</p></div>
@@ -127,7 +214,8 @@
                             <button data-filter="complete">Complete <span>0</span></button>
                         </div>
                     </div>
-                    <div class="reply-sync-bar admin-only hidden" id="replySyncBar"><span id="replySyncStatus">Checking mailbox…</span><button type="button" id="replySyncNow" title="Check mailbox now">↻ Sync now</button></div>
+                    <label class="desk-search team-only"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="ticketSearch" placeholder="Search client or ticket" aria-label="Search tickets"><kbd>/</kbd></label>
+                    <div class="reply-sync-bar admin-only hidden"  id="replySyncBar"><span id="replySyncStatus">Checking mailbox…</span><button type="button" id="replySyncNow" title="Check mailbox now">↻ Sync now</button></div>
                     <section class="ticket-drafts hidden" id="ticketDrafts" aria-label="Saved questionnaire drafts"></section>
                     <div class="ticket-list" id="ticketList"></div>
                 </div>
@@ -145,25 +233,24 @@
                             <div><span>Status</span><strong id="detailStatus"></strong></div>
                             <div><span>Country</span><strong id="detailCountry"></strong></div>
                             <div><span>Tax year</span><strong id="detailYear"></strong></div>
-                            <div><span>Assignee</span><strong id="detailAssignee"></strong></div>
-                            <div><span>Client</span><strong id="detailRequester"></strong></div>
+                            <div><span>Owner</span><strong id="detailAssignee"></strong></div>
+                            <div class="ticket-client"><span>Client</span><strong id="detailRequester"></strong><small class="admin-only" id="clientContact"></small></div>
+                            <div class="ticket-request"><span>Request details</span><p id="detailDescription"></p><button type="button" class="hidden" id="viewFilingBankDetails">View bank details</button></div>
                         </div>
-
-                        <div class="ticket-description"><span>Request details</span><p id="detailDescription"></p></div>
-
                         <div class="ticket-workflow team-only">
-                            <div><span>Work ticket</span><small>Update the status and priority. Every change is recorded.</small></div>
+                            <div><span>Workflow</span><small>Update the status and priority. Every change is recorded.</small></div>
                             <div class="workflow-controls"><select id="statusSelect" aria-label="Ticket status"><option value="new">New</option><option value="open">Open</option><option value="work_in_progress">Work in Progress</option><option value="pending">Pending</option><option value="pending_for_review">Pending for Review</option><option value="waiting_for_client">Waiting for Client</option><option value="completed">Completed</option></select><select id="prioritySelect" aria-label="Ticket priority"><option>Low</option><option>Normal</option><option>High</option><option>Urgent</option></select><button id="updateTicketButton">Update</button></div>
                         </div>
 
-                        <div class="team-assignment admin-only">
-                            <div><span>Assign to team member</span><small>An assignment note is added automatically.</small></div>
+                        <div id="reviewHandoff" class="hidden"><span id="handoffLabel"></span><button type="button" id="submitReview">Submit for review</button></div>
+                        <div class="team-assignment hidden" id="ticketAssignment">
+                            <div><span>Assignment</span></div>
                             <div class="assignment-controls">
-                                <select id="assigneeSelect" aria-label="Select team member">
+                                <select id="assigneeSelect" aria-label="Preparer or admin">
                                     <option value="">Choose a team member</option>
 
                                 </select>
-                                <button id="assignButton">Assign</button>
+                                <select id="reviewerSelect" aria-label="Reviewer"></select><button id="assignButton">Reassign</button>
                             </div>
                         </div><div class="detail-tabs" role="tablist">
                             <button class="active" data-detail-tab="activity">Activity</button>
@@ -207,13 +294,14 @@
             </section>
             <section class="workspace-view hidden" id="intakeView">
                 <div class="workspace-view-heading"><div><span class="eyebrow">Your intake</span><h2>Start with the essentials</h2><p>Answer a few focused questions once. Your team will use them to prepare the right next steps.</p></div><button type="button" class="primary-action" id="openIntakeButton">Open questionnaire</button></div>
+                <button type="button" class="primary-action hidden" id="resumeFilingQuestionnaire">Resume Tax Questionnaire</button>
                 <div class="intake-home"><article><span>01</span><div><strong>Your filing profile</strong><p>Country, tax year, filing type and residency context.</p></div></article><article><span>02</span><div><strong>What applies</strong><p>Income, business, investments, property and cross-border details.</p></div></article><article><span>03</span><div><strong>Clear next request</strong><p>Create a request whenever something new needs attention.</p></div></article></div>
             </section>
 <section class="workspace-view hidden admin-only" id="usersView">
-                <div class="workspace-view-heading"><div><span class="eyebrow">Admin</span><h2>Users and access</h2><p>Review every Client account and control Team access from one directory.</p></div><button class="primary-action" id="inviteTeamButton">+ Invite team member</button></div>
+                <div class="workspace-view-heading"><div><span class="eyebrow">Admin</span><h2>Users and access</h2><p>Manage clients, tax experts, assistants and administrators.</p></div><button class="primary-action" id="inviteTeamButton">+ Invite team member</button></div>
                 <div class="user-directory-shell">
-                    <div class="user-directory-tabs" role="tablist"><button class="active" data-user-tab="clients">Clients <span id="clientDirectoryCount">0</span></button><button data-user-tab="team">Team <span id="teamDirectoryCount">0</span></button></div>
-                    <div class="user-page-list" id="userPageList"></div>
+                    <div class="user-directory-tabs" role="tablist"><button class="active" data-user-tab="clients">Clients <span id="clientDirectoryCount">0</span></button><button data-user-tab="team">Internal members <span id="teamDirectoryCount">0</span></button></div>
+                    <input id="peopleSearch" type="search" placeholder="Search by name, email or role" aria-label="Search users"><div class="user-page-list" id="userPageList"></div>
                 </div>
             </section>
         </main>
@@ -234,26 +322,147 @@
         </form>
     </dialog>
 
+    <dialog class="ticket-dialog team-dialog" id="roleDialog">
+        <form method="dialog">
+            <div class="dialog-heading"><h2>Change access role</h2></div>
+            <strong id="roleTarget"></strong>
+            <label>New role<select id="changeRole" required></select></label>
+            <p class="dialog-intro">Changing roles returns this member’s assignments to the admin queue. Administrators can manage users and grant admin access.</p>
+            <div class="dialog-actions"><button class="secondary" formnovalidate>Cancel</button><button type="button" id="saveRole">Save role</button></div>
+        </form>
+    </dialog>
     <dialog class="ticket-dialog team-dialog" id="teamDialog">
         <form method="dialog" id="teamInviteForm">
             <div class="dialog-heading"><div><span>Admin access only</span><h2>Invite a team member</h2></div><button type="button" data-dialog-close aria-label="Close">×</button></div>
             <p class="dialog-intro">Collect the team member’s details. They will receive a secure invitation to create their own password.</p>
-            <div class="dialog-grid"><label>Full name<input id="teamFullName" required placeholder="Full legal name"></label><label>Work email<input id="teamEmail" type="email" required placeholder="name@simplicontax.com"></label></div>
-            <div class="dialog-grid"><label>Phone<input id="teamPhone" required placeholder="Country code and number"></label><label>Job title<input id="teamJobTitle" required placeholder="Tax Specialist"></label></div>
+            <div class="dialog-grid"><label>Full name<input id="teamFullName" required placeholder="Full legal name"></label><label>Work email<input id="teamEmail" type="email" title="Use your @simplicontax.com work email" required placeholder="name@simplicontax.com"></label></div>
+            <div class="dialog-grid"><label>Phone<input id="teamPhone" required placeholder="Country code and number"></label><label>Access role<select id="teamRole" required><option value="">Choose role</option><optgroup label="Tax experts"><option value="preparer">Preparer</option><option value="reviewer">Reviewer</option></optgroup><option value="assistant">Tax assistant</option><option value="admin">Administrator</option></select></label></div>
             <div class="dialog-actions"><button type="button" data-dialog-close class="secondary">Cancel</button><button value="default" type="submit">Send secure invitation</button></div>
         </form>
     </dialog>
 
-    <dialog class="ticket-dialog profile-dialog" id="profileDialog">
-        <form method="dialog" id="profileForm"><div class="dialog-heading"><div><span>Your account</span><h2>Profile details</h2></div><button type="button" data-dialog-close aria-label="Close">×</button></div><label>Full name<input id="profileFullName" required></label><label>Email address<input id="profileEmail" type="email" readonly></label><div class="dialog-grid"><label>Phone<input id="profilePhone" placeholder="Country code and number"></label><label>Workspace role<input id="profileRoleField" readonly></label></div><div class="dialog-actions"><button type="button" data-dialog-close class="secondary">Cancel</button><button value="default" type="submit">Save profile</button></div></form>
+    <dialog class="ticket-dialog profile-dialog" id="profileDialog" aria-labelledby="profileHeading">
+        <form id="profileForm" autocomplete="off">
+            <div class="dialog-heading">
+                <div><span id="profileRoleField"></span><h2 id="profileHeading">Edit profile</h2></div>
+                <button type="button" data-dialog-close aria-label="Close">×</button>
+            </div>
+            <label>Full name<input id="profileFullName" maxlength="150" required></label>
+            <label>Sign-in email<input id="profileEmail" type="email" maxlength="254" required aria-describedby="profileEmailHint">
+                <small id="profileEmailHint"></small>
+            </label>
+            <div class="dialog-grid">
+                <label>Phone<input id="profilePhone" type="tel" maxlength="40" placeholder="Country code and number"></label>
+                <label>Job title<input id="profileJob" maxlength="120" placeholder="Optional"></label>
+            </div>
+            <p id="profileError" role="alert"></p>
+            <div class="dialog-actions">
+                <button type="button" data-dialog-close class="secondary">Cancel</button>
+                <button type="submit">Save profile</button>
+            </div>
+        </form>
     </dialog>
 
-    <dialog class="ticket-dialog notification-dialog" id="notificationDialog">
-        <div class="notification-heading"><div><span class="notification-heading-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg></span><div><span>Workspace updates</span><h2>Notifications</h2><p id="notificationSummary">Your latest ticket activity</p></div></div><button id="closeNotifications" aria-label="Close">×</button></div>
-        <div class="notification-toolbar"><span id="notificationCountLabel">0 updates</span><button id="markAllReadButton">Mark all as read</button></div>
+    <section id="notificationDialog" popover="auto" aria-labelledby="notificationsTitle">
+        <header><h2 id="notificationsTitle">Notifications</h2>
+            <button type="button" id="closeNotifications" aria-label="Close notifications" popovertarget="notificationDialog" popovertargetaction="hide">×</button>
+        </header>
+        <div class="notification-toolbar"><span id="notificationCountLabel" role="status"></span><button type="button" id="markAllReadButton">Mark all as read</button></div>
         <div class="notification-list" id="notificationList"></div>
-        <div class="notification-footer"><button data-view-shortcut="documents">View all documents</button><button data-view-shortcut="tickets">Open ticket workspace <span>→</span></button></div>
+        <footer><button type="button" data-view-shortcut="documents">Documents</button><button type="button" data-view-shortcut="tickets">View tickets →</button></footer>
+    </section>
+    <dialog class="intake-dialog" id="organizerDialog" aria-labelledby="organizerHeading">
+        <form id="organizerForm" autocomplete="off">
+            <div class="intake-dialog-heading">
+                <div><span class="eyebrow">Tax organizer</span><h2 id="organizerHeading" tabindex="-1">Name and visa status</h2></div>
+                <button type="button" id="closeOrganizer" aria-label="Close">×</button>
+            </div>
+            <div class="intake-progress"><div class="intake-progress-track" aria-hidden="true"><i id="organizerProgressBar"></i></div><span id="organizerProgress">Screen 1 of 5</span></div>
+            <section class="intake-slide">
+                <fieldset class="organizer-screen" data-heading="Name and visa status">
+                    <div class="organizer-row">
+                        <label>First name<input name="firstName" autocomplete="given-name" maxlength="100" required></label>
+                        <label>Last name<input name="lastName" autocomplete="family-name" maxlength="100" required></label>
+                    </div>
+                    <div class="organizer-dropdown">
+                        <label for="organizerVisaStatus">Visa status</label>
+                        <select id="organizerVisaStatus" name="visaStatus" required>
+                            <option value="">Select visa status</option>
+                            <option>F1</option>
+                            <option>J1</option>
+                            <option>L1</option>
+                            <option>H1B</option>
+                            <option>Green card holder</option>
+                            <option>U.S. citizen</option>
+                            <option>M1</option>
+                            <optgroup label="Other visa types">
+                                <option>B1/B2</option>
+                                <option>E1</option>
+                                <option>E2</option>
+                                <option>E3</option>
+                                <option>F2</option>
+                                <option>H1B1</option>
+                                <option>H2A</option>
+                                <option>H2B</option>
+                                <option>H4</option>
+                                <option>J2</option>
+                                <option>K1</option>
+                                <option>L2</option>
+                                <option>M2</option>
+                                <option>O1</option>
+                                <option>P1</option>
+                                <option>R1</option>
+                                <option>TD</option>
+                                <option>TN</option>
+                            </optgroup>
+                            <option value="other">Other visa or status</option>
+                        </select>
+                    </div>
+                    <label class="hidden">Specify visa or status<input data-organizer-other="visaStatus" maxlength="100" required disabled></label>
+                </fieldset>
+                <fieldset class="organizer-screen hidden" data-heading="Date of birth and occupation" disabled>
+                    <label>Date of birth<input name="dateOfBirth" type="date" autocomplete="bday" min="1900-01-01" required></label>
+                    <div class="organizer-dropdown">
+                        <label for="organizerOccupation">Occupation</label>
+                        <select id="organizerOccupation" name="occupation" required>
+                            <option value="">Select occupation</option>
+                            <option>Employed</option>
+                            <option>Self-employed</option>
+                            <option>Student</option>
+                            <option>Retired</option>
+                            <option>Not currently employed</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <label class="hidden">Specify occupation<input data-organizer-other="occupation" maxlength="120" required disabled></label>
+                </fieldset>
+                <fieldset class="organizer-screen hidden" data-heading="Marital status and filing address" disabled>
+                    <label>Marital status<select name="maritalStatus" required><option value="">Select marital status</option><option>Single</option><option>Married</option><option>Separated</option><option>Divorced</option><option>Widowed</option><option>Other</option></select></label>
+                    <label>Filing address<textarea name="filingAddress" autocomplete="section-filing street-address" rows="2" maxlength="500" placeholder="Street, city, state, postal code and country" required></textarea></label>
+                </fieldset>
+                <fieldset class="organizer-screen hidden" data-heading="Mailing address and tax ID" disabled>
+                    <div>
+                        <label>Mailing address<textarea name="mailingAddress" autocomplete="section-mailing street-address" rows="2" maxlength="500" placeholder="Street, city, state, postal code and country" required></textarea></label>
+                        <label class="organizer-checkbox"><input type="checkbox" name="sameAddress"> Same as filing address</label>
+                    </div>
+                    <div class="organizer-row">
+                        <label>Tax ID type<select name="taxIdType" required><option value="">Select ID type</option><option>SSN</option><option>ITIN</option></select></label>
+                        <label>SSN or ITIN<input name="taxId" type="password" inputmode="numeric" maxlength="11" pattern="[0-9]{9}|[0-9]{3}-[0-9]{2}-[0-9]{4}" title="Enter 9 digits, with or without hyphens" autocomplete="off" required></label>
+                    </div>
+                </fieldset>
+                <fieldset class="organizer-screen hidden" data-heading="Email and contact number" disabled>
+                    <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+                    <div class="organizer-row">
+                        <label>Country code<select name="countryCode" autocomplete="tel-country-code" required><option value="">Select code</option></select></label>
+                        <label>Contact number<input name="phone" type="tel" autocomplete="tel-national" maxlength="24" pattern="[0-9 \(\)\-]{4,24}" required></label>
+                    </div>
+                </fieldset>
+            </section>
+            <p class="intake-save-status" id="organizerStatus" role="status"></p>
+            <div class="intake-actions"><button type="button" class="secondary" id="organizerBack">Back</button><button type="submit" id="organizerProceed">Continue</button></div>
+        </form>
     </dialog>
+
     <dialog class="intake-dialog" id="intakeDialog">
         <form id="intakeForm" novalidate>
             <div class="intake-dialog-heading"><div><span class="eyebrow" id="intakeSection">Tax organizer</span><h2 id="intakeQuestion">Let’s start with your filing</h2><p id="intakeGuidance">One question at a time. You can go back whenever you need to.</p></div><button type="button" id="closeIntakeButton" aria-label="Close">×</button></div>
@@ -263,7 +472,32 @@
             <div class="intake-actions"><button type="button" class="secondary" id="intakeBackButton">Back</button><button type="button" id="intakeSkipButton">Skip for now</button><button type="button" id="intakeNextButton">Continue</button><button type="submit" id="intakeSubmitButton" class="hidden">Save questionnaire</button></div>
         </form>
     </dialog>
-<dialog class="ticket-dialog" id="resetPasswordDialog">
+    <dialog id="fileViewer" aria-labelledby="viewerName">
+        <header><strong id="viewerName"></strong><button type="button" id="viewerClose" aria-label="Close preview">×</button></header>
+        <div id="viewerSurface"><p id="viewerStatus" role="status"></p><canvas hidden aria-label="Document page"></canvas></div>
+        <div id="viewerSheets" role="group" aria-label="Worksheets" hidden></div>
+        <footer>
+            <button type="button" id="viewerPrev" aria-label="Previous page">‹</button>
+            <span id="viewerPosition" aria-live="polite"></span>
+            <button type="button" id="viewerNext" aria-label="Next page">›</button>
+            <button type="button" id="viewerLess" aria-label="Zoom out">−</button>
+            <button type="button" id="viewerFit">Fit</button>
+            <button type="button" id="viewerMore" aria-label="Zoom in">+</button>
+        </footer>
+    </dialog>
+    <dialog class="ticket-dialog" id="filingBankDialog" aria-labelledby="filingBankDialogTitle">
+        <form method="dialog">
+            <div class="dialog-heading"><h2 id="filingBankDialogTitle">Bank details</h2></div>
+            <dl class="filing-bank-review">
+                <dt>Bank</dt><dd id="reviewFilingBankName"></dd>
+                <dt>Account type</dt><dd id="reviewFilingAccountType"></dd>
+                <dt>Routing number</dt><dd id="reviewFilingRoutingNumber"></dd>
+                <dt>Account number</dt><dd id="reviewFilingAccountNumber"></dd>
+            </dl>
+            <div class="dialog-actions"><button type="submit">Close</button></div>
+        </form>
+    </dialog>
+    <dialog class="ticket-dialog" id="resetPasswordDialog">
         <form method="dialog" id="resetPasswordForm"><div class="dialog-heading"><div><span>Secure account</span><h2>Set a new password</h2></div></div><label>New password<input id="resetPassword" type="password" minlength="8" required placeholder="At least 8 characters"></label><label>Confirm new password<input id="resetPasswordConfirm" type="password" minlength="8" required placeholder="Repeat your password"></label><div class="dialog-actions"><button value="default" type="submit">Update password</button></div></form>
     </dialog>
 

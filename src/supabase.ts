@@ -7,6 +7,15 @@ export const isSupabaseConfigured = Boolean(supabaseUrl && supabasePublishableKe
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl!, supabasePublishableKey!, {
+      global: {
+        fetch: (input, init) => {
+          const url = input instanceof Request ? input.url : String(input);
+          if (url === `${supabaseUrl!.replace(/\/$/, '')}/rest/v1/rpc/save_tax_filing_answers`) {
+            return fetch(input, { ...init, keepalive: true });
+          }
+          return fetch(input, init);
+        },
+      },
       auth: {
         persistSession: true,
         autoRefreshToken: true,

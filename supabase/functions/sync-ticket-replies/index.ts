@@ -79,7 +79,7 @@ function emailCommentId(messageId: string): string {
 }
 
 async function resolveReplyMailbox(client: ImapFlow): Promise<string> {
-  const configured = (Deno.env.get('TICKET_REPLY_IMAP_FOLDER') ?? 'Ticket Replies').trim();
+  const configured = (Deno.env.get('TICKET_REPLY_IMAP_FOLDER') ?? 'INBOX').trim();
   const expected = configured.toLowerCase();
   const mailboxes = await client.list();
   const match = mailboxes.find((mailbox: any) => mailbox.path.toLowerCase() === expected)
@@ -95,11 +95,11 @@ Deno.serve(async (req: Request) => {
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  const imapUser = Deno.env.get('IMAP_USER') ?? Deno.env.get('SMTP_USER');
-  const imapPass = Deno.env.get('IMAP_PASS') ?? Deno.env.get('SMTP_PASS');
+  const imapUser = 'support@simplicontax.com';
+  const imapPass = Deno.env.get('SUPPORT_IMAP_PASS') || Deno.env.get('SUPPORT_SMTP_PASS');
   const authorization = req.headers.get('authorization');
 
-  const missingConfig = [!supabaseUrl && 'SUPABASE_URL', !serviceRoleKey && 'SUPABASE_SERVICE_ROLE_KEY', !imapUser && 'IMAP_USER or SMTP_USER', !imapPass && 'IMAP_PASS or SMTP_PASS'].filter(Boolean);
+  const missingConfig = [!supabaseUrl && 'SUPABASE_URL', !serviceRoleKey && 'SUPABASE_SERVICE_ROLE_KEY', !imapPass && 'SUPPORT_IMAP_PASS'].filter(Boolean);
   if (!supabaseUrl || !serviceRoleKey || !imapUser || !imapPass) {
     return new Response(JSON.stringify({ error: 'Reply sync is not configured', missing: missingConfig }), { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   }
@@ -137,10 +137,12 @@ Deno.serve(async (req: Request) => {
     try {
       // GoDaddy accepts an UNSEEN search but crashes the Edge worker on SINCE/date searches.
       // Imported replies are marked as seen, so unread UIDs are the reliable sync cursor.
-      const unreadUids = await client.search({ seen: false }, { uid: true });
+      const unreadUids = await client.search({ seen: false, subject: 'ST-', to: imapUser }, { uid: true });
       const candidateUids = unreadUids.slice(0, 25);
       if (candidateUids.length) {
-      for await (const message of client.fetch(candidateUids, { uid: true, envelope: true, source: true }, { uid: true })) {
+      for (const uid of candidateUids) {
+        const message=await client.fetchOne(String(uid),{uid:true,envelope:true,source:true},{uid:true});
+        if(!message || !message.envelope?.to?.some(address=>address.address?.toLowerCase()===imapUser))continue;
         const envelope = message.envelope;
         if (!envelope) { skipped.missingEnvelope += 1; continue; }
         scanned += 1;
@@ -150,19 +152,20 @@ Deno.serve(async (req: Request) => {
         if (!ticketNumber || !sender || !message.source) { skipped.missingMetadata += 1; continue; }
         
         const [{ data: ticket, error: ticketError }, { data: profile, error: profileError }] = await Promise.all([
-          admin.from('tickets').select('id,requester_id,assigned_to').ilike('ticket_number', ticketNumber).maybeSingle(),
-          admin.from('profiles').select('id,email,active,role').ilike('email', sender).eq('active', true).maybeSingle(),
+          admin.from('tickets').select('id,requester_id,requester_email,owner:profiles!tickets_requester_id_fkey(role)').ilike('ticket_number', ticketNumber).maybeSingle(),
+          admin.from('profiles').select('id,email,active,role,staff_role').eq('email', sender.toLowerCase()).maybeSingle(),
         ]);
         if (ticketError) throw ticketError; if (profileError) throw profileError;
         if (!ticket) { skipped.noTicket += 1; continue; }
         
-        if (profile && profile.role !== 'admin' && ticket.requester_id !== profile.id && ticket.assigned_to !== profile.id) { skipped.notParticipant += 1; continue; }
+        if (profile ? !profile.active || profile.role!=='client' || profile.id!==ticket.requester_id
+            : (ticket.owner as unknown as {role:string})?.role!=='admin' || ticket.requester_email?.toLowerCase() !== sender) { skipped.notParticipant += 1; continue; }
         const authorId = profile ? profile.id : ticket.requester_id;
         
         const body = replyText(emailText(message.source));
         if (!body) { skipped.emptyBody += 1; await client.messageFlagsAdd(message.uid, ['\\Seen'], { uid: true }); continue; }
         
-        const sourceMessageId = emailMessageId(message.source) ?? `imap:${message.uid}`;
+        const sourceMessageId = emailMessageId(message.source)?.trim().toLowerCase().replace(/^<|>$/g,'') || `imap:${message.uid}`;
         const commentId = emailCommentId(sourceMessageId);
         
         let { error } = await admin.from('ticket_comments').insert({ id: commentId, ticket_id: ticket.id, author_id: authorId, body, is_system: false, email_message_id: sourceMessageId });

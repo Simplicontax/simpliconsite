@@ -27,8 +27,8 @@ Deno.serve(async (request) => {
     if (userError || !user) throw new Error('Invalid session');
 
     const { data: caller, error: callerError } = await adminClient.from('profiles').select('id,email,role,active').eq('id', user.id).single();
-    if (callerError || !caller || caller.role !== 'admin' || !caller.active || caller.email.toLowerCase() !== 'info@simplicontax.com') {
-      throw new Error('Only info@simplicontax.com can manage Team access');
+    if (callerError || !caller || caller.role !== 'admin' || !caller.active) {
+      throw new Error('Only administrators can manage Team access');
     }
 
     const body = await request.json() as { targetUserId?: string; action?: TeamAction };
@@ -57,10 +57,10 @@ Deno.serve(async (request) => {
       const { error: banError } = await adminClient.auth.admin.updateUserById(target.id, { ban_duration: '876000h' });
       if (banError) throw banError;
 
-      const { data: assignedTickets, error: ticketQueryError } = await adminClient.from('tickets').select('id,ticket_number').eq('assigned_to', target.id);
+      const { data: assignedTickets, error: ticketQueryError } = await adminClient.from('tickets').select('id,ticket_number').or('assigned_to.eq.' + target.id + ',reviewer_id.eq.' + target.id);
       if (ticketQueryError) throw ticketQueryError;
       if (assignedTickets?.length) {
-        const { error: ticketUpdateError } = await adminClient.from('tickets').update({ assigned_to: caller.id }).eq('assigned_to', target.id);
+        const { error: ticketUpdateError } = await adminClient.from('tickets').update({ assigned_to: caller.id, reviewer_id: null }).or('assigned_to.eq.' + target.id + ',reviewer_id.eq.' + target.id);
         if (ticketUpdateError) throw ticketUpdateError;
         const { error: commentError } = await adminClient.from('ticket_comments').insert(assignedTickets.map((ticket) => ({
           ticket_id: ticket.id,

@@ -3,7 +3,14 @@
   "outputDirectory": "dist",
   "framework": null,
   "functions": {
+    "api/document-preview.ts": {
+      "includeFiles": "{server/office-worker.mjs,node_modules/@matbee/libreoffice-converter/{dist/server.js,wasm/*,package.json}}",
+      "maxDuration": 60
+    },
     "api/sync-ticket-replies.ts": {
+      "maxDuration": 60
+    },
+    "api/tax-organizer.ts": {
       "maxDuration": 60
     }
   },

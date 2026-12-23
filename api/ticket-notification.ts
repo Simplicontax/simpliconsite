@@ -4,11 +4,10 @@ import nodemailer from 'nodemailer';
 import process from 'node:process';
 
 type Role = 'admin' | 'team' | 'client';
-type Profile = { id: string; email: string; full_name: string; role: Role; active: boolean };
-type Ticket = { id: string; ticket_number: string; subject: string; country: string; tax_year: number; status: string; priority: string; requester_id: string; assigned_to: string | null };
+type Profile = { id: string; email: string; full_name: string; role: Role; staff_role: string|null; active: boolean };
+type Ticket = { id: string; ticket_number: string; subject: string; country: string; tax_year: number; status: string; priority: string; requester_id: string; reviewer_id: string | null; assigned_to: string | null };
 type EmailEvent = { id: string; ticket_id: string; actor_id: string; event_type: string; detail: string; created_at: string; attempts: number };
-type TicketActivity = { id: string; ticket_id: string; author_id: string; body: string; is_system: boolean; created_at: string };
-
+const support = 'support@simplicontax.com';
 const eventLabels: Record<string, string> = {
   ticket_created: 'New client request',
   comment_added: 'New message',
@@ -25,24 +24,11 @@ function titleCase(value: string): string {
   return value.replace(/_/g, ' ').replace(/\b\w/g, (letter: string) => letter.toUpperCase());
 }
 
-function activityEventType(activity: TicketActivity): string {
-  if (activity.is_system && /^Request routed to /i.test(activity.body)) return 'ticket_created';
-  if (activity.is_system && / uploaded /i.test(activity.body)) return 'document_uploaded';
-  if (activity.is_system && /^Ticket .* has been assigned to /i.test(activity.body)) return 'assignment_changed';
-  if (activity.is_system && / changed status from /i.test(activity.body)) return 'workflow_changed';
-  return 'comment_added';
-}
-
-function notificationQueueIsUnavailable(error: { code?: string; message?: string } | null): boolean {
-  if (!error) return false;
-  return error.code === '42P01' || error.code === 'PGRST205' || /ticket_email_(events|deliveries)/i.test(error.message ?? '');
-}
-
 function smtpFailureDetail(error: unknown): string {
   const e = error as { code?: string; responseCode?: number } | null;
-  if (e?.code === 'EAUTH' || e?.responseCode === 535) return 'SMTP login was rejected. Verify SMTP_USER and SMTP_PASS.';
+  if (e?.code === 'EAUTH' || e?.responseCode === 535) return 'SMTP login was rejected. Verify support mailbox credentials.';
   if (e?.code === 'ESOCKET' || e?.code === 'ECONNECTION' || e?.code === 'ETIMEDOUT') return 'Could not connect to SMTP server. Verify SMTP_HOST and SMTP_PORT.';
-  if (e?.code === 'EENVELOPE') return 'SMTP rejected sender address. Verify SMTP_FROM matches the authenticated mailbox.';
+  if (e?.code === 'EENVELOPE') return 'SMTP rejected sender address. Verify support mailbox permissions.';
   return 'SMTP provider rejected the message. Review Vercel Function logs.';
 }
 
@@ -51,7 +37,7 @@ function renderEmail(ticket: Ticket, event: EmailEvent, actor: Profile, recipien
   const subject = ticket.ticket_number + ' · ' + label + ' #' + seq;
   const safeDetail = escapeHtml(event.detail).replace(/\n/g, '<br>');
   const siteUrl = portalUrl.replace(/\/$/, '');
-  const ticketUrl = siteUrl + '/portal.html';
+  const ticketUrl = siteUrl + '/portal.html?ticket=' + encodeURIComponent(ticket.id);
   const logoUrl = siteUrl + '/simplicon-logo-transparent.png';
   const html = '<!doctype html><html><body style="margin:0;background:#f3f7f8;font-family:Arial,Helvetica,sans-serif;color:#183c47">' +
     '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:36px 12px"><tr><td align="center">' +
@@ -81,66 +67,74 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
     const smtpHost = process.env.SMTP_HOST ?? 'smtpout.secureserver.net';
     const smtpPort = Number(process.env.SMTP_PORT ?? '465');
-    const smtpUser = process.env.SMTP_USER ?? 'info@simplicontax.com';
-    const smtpPass = process.env.SMTP_PASS;
-    const smtpFrom = process.env.SMTP_FROM ?? 'info@simplicontax.com';
-    const ticketReplyTo = process.env.TICKET_REPLY_TO ?? 'tickets@simplicontax.com';
+    const smtpUser = support;
+    const smtpPass = process.env.SUPPORT_SMTP_PASS || (process.env.SMTP_USER === support ? process.env.SMTP_PASS : undefined);
+    const smtpFrom = support;
+    const ticketReplyTo = support;
     const portalUrl = process.env.PORTAL_URL ?? 'https://www.simplicontax.com';
     if (!supabaseUrl || !serviceRoleKey) throw new Error('Server-side Supabase credentials are not configured');
-    if (!smtpPass) throw new Error('SMTP_PASS is not configured');
+    if (!smtpPass) throw new Error('Support mailbox is not configured');
 
     const authorization = req.headers['authorization'] as string | undefined;
     if (!authorization) throw new Error('Missing authorization');
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
-    const { ticketId } = body as { ticketId: unknown };
+    const scheduled = !!process.env.CRON_SECRET && authorization === 'Bearer ' + process.env.CRON_SECRET;
+    let { ticketId } = body ?? {};
+    const adminClient = createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    let actorId:string;
+    if (scheduled) {
+      const {data:pending,error}=await adminClient.from('ticket_email_events')
+        .select('ticket_id,actor_id,profiles!inner(role,staff_role,active),ticket_comments!inner(review_only,email_message_id,is_system)')
+        .is('processed_at',null).eq('event_type','comment_added').eq('profiles.active',true)
+        .eq('ticket_comments.is_system',false).eq('ticket_comments.review_only',false).is('ticket_comments.email_message_id',null)
+        .or('role.eq.admin,staff_role.eq.reviewer',{referencedTable:'profiles'})
+        .or('leased_until.is.null,leased_until.lt.'+new Date().toISOString())
+        .gt('created_at',new Date(Date.now()-86400000).toISOString()).order('created_at').limit(1).maybeSingle();
+      if(error)throw error;
+      if(!pending)return res.status(200).json({sent:0});
+      ticketId=pending.ticket_id;
+      actorId=pending.actor_id;
+    } else {
+      const { data: { user }, error } = await adminClient.auth.getUser(authorization.replace(/^Bearer\s+/i, ''));
+      if(error||!user)throw new Error('Invalid session');
+      const publicKey=process.env.VITE_SUPABASE_PUBLISHABLE_KEY||process.env.SUPABASE_ANON_KEY;
+      if(!publicKey)throw new Error('Workspace access check unavailable');
+      const sessionClient=createClient(supabaseUrl,publicKey,{
+        auth:{persistSession:false,autoRefreshToken:false},
+        global:{headers:{Authorization:authorization,'User-Agent':String(req.headers['user-agent']||'')}},
+      });
+      const access=await sessionClient.rpc('workspace_access',{mobile:req.headers['sec-ch-ua-mobile']==='?1'});
+      if(!['admin','client','team'].includes(access.data))return res.status(403).json({error:'Workspace access denied.'});
+      actorId=user.id;
+    }
     if (typeof ticketId !== 'string' || !/^[0-9a-f-]{36}$/i.test(ticketId)) throw new Error('A valid ticket ID is required');
 
-    const adminClient = createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
-    const accessToken = authorization.replace(/^Bearer\s+/i, '');
-    const { data: { user }, error: userError } = await adminClient.auth.getUser(accessToken);
-    if (userError || !user) throw new Error('Invalid session');
-
     const [{ data: caller }, { data: ticket }] = await Promise.all([
-      adminClient.from('profiles').select('id,email,full_name,role,active').eq('id', user.id).single(),
-      adminClient.from('tickets').select('id,ticket_number,subject,country,tax_year,status,priority,requester_id,assigned_to').eq('id', ticketId).single(),
+      adminClient.from('profiles').select('id,email,full_name,role,staff_role,active').eq('id', actorId).single(),
+      adminClient.from('tickets').select('id,ticket_number,subject,country,tax_year,status,priority,requester_id,requester_email,requester_name,assigned_to,reviewer_id').eq('id', ticketId).single(),
     ]);
     if (!caller || !caller.active || !ticket) throw new Error('Ticket or active profile not found');
-    const isParticipant = caller.role === 'admin' || ticket.requester_id === caller.id || (caller.role === 'team' && ticket.assigned_to === caller.id);
+    const isParticipant = (caller.role === 'admin' && ticket.assigned_to===caller.id) || (caller.role === 'client' && ticket.requester_id === caller.id) || (caller.staff_role === 'reviewer' && ticket.reviewer_id === caller.id) || (caller.staff_role === 'preparer' && ticket.assigned_to === caller.id);
     if (!isParticipant) throw new Error('You do not have access to this ticket');
 
-    const { data: queuedEvents, error: eventsError } = await adminClient.from('ticket_email_events')
-      .select('id,ticket_id,actor_id,event_type,detail,created_at,attempts')
-      .eq('ticket_id', ticketId).eq('actor_id', caller.id).is('processed_at', null)
-      .order('created_at', { ascending: true }).limit(20);
-    const queueAvailable = !eventsError;
-    let events = queuedEvents as EmailEvent[] | null;
-    if (eventsError) {
-      if (!notificationQueueIsUnavailable(eventsError)) throw eventsError;
-      console.warn('Notification queue unavailable; falling back to latest activity.', eventsError.message);
-      const { data: activity, error: activityError } = await adminClient.from('ticket_comments')
-        .select('id,ticket_id,author_id,body,is_system,created_at')
-        .eq('ticket_id', ticketId).eq('author_id', caller.id)
-        .order('created_at', { ascending: false }).limit(1).maybeSingle();
-      if (activityError) throw activityError;
-      if (!activity) throw new Error('No ticket activity is available for notification');
-      const a = activity as TicketActivity;
-      events = [{ id: a.id, ticket_id: a.ticket_id, actor_id: a.author_id, event_type: activityEventType(a), detail: a.body, created_at: a.created_at, attempts: 0 }];
-    }
+    if (caller.staff_role === 'preparer') return res.status(200).json({ sent: 0 });
 
-    if (!events?.length) return res.status(200).json({ message: 'No pending notifications', sent: 0 });
-
-    const { data: profiles, error: profilesError } = await adminClient.from('profiles').select('id,email,full_name,role,active').eq('active', true);
-    if (profilesError) throw profilesError;
-    const activeProfiles = (profiles ?? []) as Profile[];
-    const requester = activeProfiles.find((p) => p.id === ticket.requester_id);
-    const assigned = activeProfiles.find((p) => p.id === ticket.assigned_to);
-    const administrator = activeProfiles.find((p) => p.role === 'admin' && p.email.toLowerCase() === 'info@simplicontax.com');
-    if (!administrator) throw new Error('The administrator notification address is not configured');
+    const {data:account,error:accountError}=await adminClient.from('profiles')
+      .select('id,email,full_name,role,staff_role,active').eq('id',ticket.requester_id).single();
+    if(accountError)throw accountError;
+    // Admin-created requests can predate client registration.
+    const requester:Profile|null=account.role==='client' ? (account.active ? account : null)
+      : account.role==='admin' && ticket.requester_email ? {...account,id:'manual',role:'client',email:ticket.requester_email,full_name:ticket.requester_name||'Client'} : null;
+    const administrator:Profile={id:'support',email:support,role:'admin',staff_role:null,active:true,full_name:'Support'};
+    const {data:claimed,error:claimError}=await adminClient.rpc('claim_support_mail',{target:ticketId,actor:caller.id});
+    if(claimError)throw claimError;
+    const events=(claimed as EmailEvent[]).sort((a,b)=>a.created_at.localeCompare(b.created_at));
+    if (!events.length) return res.status(200).json({ message: 'No pending notifications', sent: 0 });
 
     const transporter = nodemailer.createTransport({ host: smtpHost, port: smtpPort, secure: smtpPort === 465, auth: { user: smtpUser, pass: smtpPass } });
     // Sequence counter: count already-sent events so each outgoing email gets a unique #NNN reference
     let seqBase = 1;
-    if (queueAvailable) {
+    {
       const { count: sentCount } = await adminClient.from('ticket_email_events')
         .select('id', { count: 'exact', head: true })
         .eq('ticket_id', ticketId).not('processed_at', 'is', null);
@@ -154,17 +148,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       seqOffset += 1;
       const seq = String(seqBase + seqOffset - 1).padStart(3, '0');
       const recipients = caller.role === 'client'
-        ? [administrator, ...(assigned?.role === 'team' ? [assigned] : [])]
-        : [...(requester ? [requester] : []), ...(assigned?.role === 'team' ? [assigned] : [])];
+        ? [administrator]
+        : requester ? [requester] : [];
       if (event.event_type === 'ticket_created') recipients.push(administrator);
       const uniqueRecipients = [...new Map(recipients
         .filter((p) => p.id !== caller.id || (event.event_type === 'ticket_created' && p.id === administrator.id))
         .map((p) => [p.email.toLowerCase(), p])).values()];
-      let eventComplete = true;
+      let eventComplete = uniqueRecipients.length>0;
+      if(!eventComplete){failed++;failureDetail='No active client address for this request.';}
       for (const recipient of uniqueRecipients) {
-        const normalizedEmail = recipient.email.toLowerCase();
+        const normalizedEmail = recipient.email.trim().toLowerCase();
+        if(!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(normalizedEmail)){failed++;eventComplete=false;continue;}
         let existing: { id: string; sent_at: string | null; attempts: number } | null = null;
-        if (queueAvailable) {
+        {
           const { data, error: dlErr } = await adminClient.from('ticket_email_deliveries').select('id,sent_at,attempts').eq('event_id', event.id).eq('recipient_email', normalizedEmail).maybeSingle();
           if (dlErr) throw dlErr;
           existing = data;
@@ -174,7 +170,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const delivery = renderEmail(ticket as Ticket, event, caller as Profile, recipient, portalUrl, seq);
         try {
           await transporter.sendMail({ from: `"Simplicon Tax Advisors" <${smtpFrom}>`, replyTo: ticketReplyTo, to: normalizedEmail, subject: delivery.subject, text: delivery.text, html: delivery.html });
-          if (queueAvailable) await adminClient.from('ticket_email_deliveries').upsert({ event_id: event.id, recipient_email: normalizedEmail, attempts, sent_at: new Date().toISOString(), last_error: null }, { onConflict: 'event_id,recipient_email' });
+          const {error:logError}=await adminClient.from('ticket_email_deliveries').upsert({ event_id: event.id, recipient_email: normalizedEmail, attempts, sent_at: new Date().toISOString(), last_error: null }, { onConflict: 'event_id,recipient_email' });
+          if(logError)throw logError;
           sent += 1;
         } catch (sendError) {
           eventComplete = false;
@@ -187,9 +184,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             message: sendError instanceof Error ? sendError.message : 'Unknown SMTP error',
           });
           failureDetail ||= smtpFailureDetail(sendError);
-          if (queueAvailable) await adminClient.from('ticket_email_deliveries').upsert({ event_id: event.id, recipient_email: normalizedEmail, attempts, last_error: sendError instanceof Error ? sendError.message.slice(0, 1000) : 'SMTP delivery failed' }, { onConflict: 'event_id,recipient_email' });        }
+          await adminClient.from('ticket_email_deliveries').upsert({ event_id: event.id, recipient_email: normalizedEmail, attempts, last_error: sendError instanceof Error ? sendError.message.slice(0, 1000) : 'SMTP delivery failed' }, { onConflict: 'event_id,recipient_email' });        }
       }
-      if (queueAvailable) await adminClient.from('ticket_email_events').update({ attempts: event.attempts + 1, processed_at: eventComplete ? new Date().toISOString() : null, last_error: eventComplete ? null : 'One or more recipients could not be reached' }).eq('id', event.id);
+      await adminClient.from('ticket_email_events').update({ attempts: event.attempts + 1, processed_at: eventComplete ? new Date().toISOString() : null, last_error: eventComplete ? null : 'One or more recipients could not be reached' }).eq('id', event.id);
     }
     if (failed) return res.status(502).json({ error: 'One or more notification emails could not be sent', detail: failureDetail, sent, failed });
     return res.status(200).json({ message: `${sent} notification email${sent === 1 ? '' : 's'} sent`, sent });

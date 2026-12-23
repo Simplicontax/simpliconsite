@@ -1,0 +1,163 @@
+// Loopback-only demo. No credentials or live storage.
+import { createServer } from 'vite';
+import { samples } from './document-pages.mjs';
+import { renderPage,previewHeaders } from '../server/document-pages.ts';
+const origin='http://127.0.0.1:4199';
+process.env.VITE_SUPABASE_URL=origin;
+process.env.VITE_SUPABASE_PUBLISHABLE_KEY='local-demo';
+const profiles=['admin','preparer','reviewer','assistant','client'].map((access,i)=>({
+  id:'00000000-0000-4000-8000-00000000000'+i,access,active:true,removed_at:null,
+  role:i===0||i===4?access:'team',staff_role:i===0||i===4?null:access,
+  full_name:['Alex Admin','Priya Kumar','Jane Reed','Sam Lee','Casey Client'][i],email:access+(access==='client'?'@example.test':'@simplicontax.com'),phone:i===4?'+1 202 555 0110':null
+}));
+profiles.push({...profiles[1],id:crypto.randomUUID(),access:'preparer2',full_name:'Owen Li',email:'owen@simplicontax.com'},
+ {...profiles[2],id:crypto.randomUUID(),access:'reviewer2',full_name:'Lena Chen',email:'lena@simplicontax.com'},
+ {...profiles[0],id:crypto.randomUUID(),access:'admin2',full_name:'Tara Roy',email:'tara@simplicontax.com'});
+const encode=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
+const tokens=new Map();
+const mobileSessions=new Set();
+const ticket={id:'b87f8a09-40af-47fb-b00f-f7de73f63b5c',ticket_number:'ST-002000',requester_id:profiles[4].id,requester_name:'Casey Client',subject:'U.S. tax filing questionnaire',description:'2025 return',country:'United States',tax_year:2025,status:'open',priority:'Normal',updated_at:new Date().toISOString(),assigned_to:profiles[1].id,reviewer_id:profiles[2].id};
+const tickets=[ticket,...['pending_for_review','waiting_for_client','work_in_progress','completed'].map((status,i)=>({...ticket,id:ticket.id.slice(0,-1)+i,ticket_number:'ST-00199'+(9-i),subject:['Investment income review','Missing W-2 form','Rental property expenses','Federal return'][i],description:['Review brokerage statements','Awaiting the second W-2','Confirm deductible expenses','Filing complete'][i],requester_name:['Maya Patel','Jordan Lee','Avery Wilson','Sam Rivera'][i],priority:['High','Normal','Urgent','Low'][i],status,updated_at:new Date(Date.now()-3600000*(i+1)).toISOString()}))];
+tickets[2].assigned_to=profiles[5].id;
+tickets[3].reviewer_id=profiles[6].id;
+tickets[4].assigned_to=profiles[5].id;
+tickets[4].reviewer_id=profiles[6].id;
+tickets[1].submitted_for_review_at=new Date().toISOString();
+tickets.push({...ticket,id:crypto.randomUUID(),ticket_number:'ST-002001',subject:ticket.subject,requester_name:'Ari Gray',assigned_to:profiles[0].id,reviewer_id:null,status:'new'});
+const comments=tickets.map((t,i)=>({id:'sample'+i,ticket_id:t.id,author_id:ticket.requester_id,created_at:t.updated_at,body:i?t.description:'I uploaded my W-2 and bank statement. Can you confirm you have everything?',via_email:i===0,notification_reads:[]}));
+const receipts=new Set();
+const docs=[...await samples()].map(([file_name,data],i)=>({id:'10000000-0000-4000-8000-00000000000'+i,file_name,data,ticket_id:ticket.id,uploaded_by:profiles[4].id,created_at:ticket.updated_at,storage_path:ticket.id+'/'+file_name,size_bytes:data.length}));
+const server=await createServer({cacheDir:'node_modules/.vite-assignments',server:{host:'127.0.0.1',port:4199,strictPort:true},plugins:[{
+ name:'local-staff-demo',
+ transform(code,id){
+   if(id.endsWith('/src/supabase.ts'))return code.replace('persistSession: true', 'storage: sessionStorage, storageKey: "demo-"+location.search, persistSession: true');
+ },
+ transformIndexHtml(html,ctx){
+   const url=new URL(ctx.originalUrl||ctx.path,origin);
+   if(url.pathname!=='/portal.html')return html;
+   const profile=profiles.find(p=>p.access===url.searchParams.get('role'))||profiles[1];
+   const exp=Math.floor(Date.now()/1000)+86400;
+   const token=encode({alg:'HS256',typ:'JWT'})+'.'+encode({sub:profile.id,exp,session_id:crypto.randomUUID(),role:'authenticated'})+'.preview';
+   tokens.set(token,profile);
+   if(url.searchParams.get('device')==='mobile')mobileSessions.add(token);
+   const user={id:profile.id,email:profile.email,role:'authenticated',aud:'authenticated',app_metadata:{},user_metadata:{full_name:profile.full_name}};
+   const session={access_token:token,user,refresh_token:'preview',expires_at:exp,expires_in:86400,token_type:'bearer'};
+   if((profile.role==='admin'||profile.staff_role==='reviewer')){
+     html=html.replace('<div class="activity-list"','<button type="button" style="align-self:flex-start;border:1px solid #cadce4;color:#275067;background:#f4f8fa;padding:6px 10px;border-radius:7px;cursor:pointer" id="simulateReply">Simulate client email reply</button><div class="activity-list"');
+     html=html.replace('</body>','<script>document.getElementById("simulateReply").onclick=async()=>{const number=document.getElementById("detailId").textContent;const result=await fetch("/api/demo-reply",{method:"POST",headers:{Authorization:"Bearer '+token+'"},body:JSON.stringify({number})});const id=await result.json();location.search="?role='+profile.access+'&ticket="+id}</script></body>');
+   }
+   return html.replace('<head>','<head><style>#portalApp .desk-heading:after{content:"Local preview";color:#765615;font-size:11px;background:#fff5db;padding:4px 7px;border-radius:6px;margin-left:6px}</style><script>sessionStorage.setItem("demo-"+location.search,'+JSON.stringify(JSON.stringify(session))+');</script>');
+ },
+ configureServer(vite){
+  vite.middlewares.use(async(req,res,next)=>{
+   const url=new URL(req.url,origin),path=url.pathname;
+   if(!/^\/(rest|api|functions|auth|storage)\//.test(path))return next();
+   const self=tokens.get(req.headers.authorization?.slice(7));
+   const json=(obj,status=200)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(obj));};
+   if(!self)return json({},401);
+   const posted=async()=>{let raw='';for await(const chunk of req)raw+=chunk;return JSON.parse(raw);};
+   if(path==='/auth/v1/logout'){
+     mobileSessions.delete(req.headers.authorization.slice(7));
+     tokens.delete(req.headers.authorization.slice(7));
+     return json({});
+   }
+   const mobile=mobileSessions.has(req.headers.authorization.slice(7))||req.headers['sec-ch-ua-mobile']==='?1'||/android|iphone|ipad|ipod|mobile|tablet|windows phone|silk\/|kindle|webos/i.test(req.headers['user-agent']||'');
+   if(path==='/rest/v1/rpc/workspace_access'){
+     const device=await posted();
+     return json(self.role==='team'&&(mobile||device.mobile)?'desktop_required':self.role);
+   }
+   if(mobile&&self.role==='team')return json({},403);
+   const visible=tickets.filter(t=>self.role==='client'?self.id===t.requester_id:self.staff_role==='reviewer'?t.reviewer_id===self.id:t.assigned_to===self.id);
+   const has=id=>visible.some(t=>t.id===id);
+   if(path==='/rest/v1/portal_profiles'||path==='/rest/v1/profiles')return json(req.headers.accept?.includes('vnd.pgrst.object')?self:profiles.map(p=>self.role==='admin'||p===self?p:{...p,email:'',phone:null,job_title:null}));
+   if(path==='/rest/v1/rpc/organizer_calls')return json([{client_id:'sample',full_name:'Casey Client',missing:['employment','state_refund']}]);
+   if(self.access==='assistant')return json([],403);
+   if(path==='/rest/v1/portal_tickets')return json(visible);
+   if(path==='/api/update-profile'){
+     if(req.method!=='POST'||self.role!=='admin'||!self.active)return json({error:'Administrator access required.'},403);
+     const {id,originalEmail,email,fullName,phone,jobTitle}=await posted();
+     const member=profiles.find(p=>p.id===id&&!p.removed_at);
+     if(!member||member.email!==originalEmail)return json({error:'Refresh Users and try again.'},409);
+     if(!fullName?.trim()||!email||(member.role!=='client'&&!/^[^@\s]+@simplicontax\.com$/i.test(email)))return json({error:'Check the name and email address.'},400);
+     if(profiles.some(p=>p!==member&&p.email===email)||email==='info@simplicontax.com')return json({error:'This address is unavailable.'},409);
+     if(member.role==='client')for(const t of tickets.filter(t=>t.requester_id===id&&t.requester_name===member.full_name))t.requester_name=fullName;
+     Object.assign(member,{email,full_name:fullName,phone,job_title:jobTitle});
+     return json({ok:true});
+   }
+   if(path==='/rest/v1/rpc/set_staff_role'){
+     const {member,access_role}=await posted();
+     const user=profiles.find(p=>p.id===member&&p.active&&!p.removed_at&&p.role!=='client');
+     if(self.role!=='admin'||!user||user===self||!['admin','preparer','reviewer','assistant'].includes(access_role))return json({message:'Role change denied.'},403);
+     if((user.staff_role||user.role)!==access_role){
+       user.role=access_role==='admin'?'admin':'team';
+       user.staff_role=access_role==='admin'?null:access_role;
+       for(const t of tickets.filter(t=>t.assigned_to===member||t.reviewer_id===member))Object.assign(t,{assigned_to:self.id,reviewer_id:null,submitted_for_review_at:null});
+     }
+     return json(null);
+   }
+   if(path==='/rest/v1/notification_reads'){
+     for(const row of [await posted()].flat())receipts.add(self.id+row.activity_id);
+     return json([]);
+   }
+   if(path==='/rest/v1/ticket_comments'&&req.method==='POST'){
+     const {ticket_id,body}=await posted();
+     if(!has(ticket_id))return json({},403);
+     comments.unshift({ticket_id,body,id:crypto.randomUUID(),created_at:new Date().toISOString(),author_id:self.id,review_only:self.staff_role==='preparer'});
+     return json([]);
+   }
+   if(path==='/api/demo-reply'&&(self.role==='admin'||self.staff_role==='reviewer')){
+     const {number}=await posted();
+     const target=visible.find(t=>t.ticket_number===number);
+     if(!target)return json(null,404);
+     comments.unshift({ticket_id:target.id,body:'Thanks for the update. I will check the documents today.',id:crypto.randomUUID(),created_at:new Date().toISOString(),author_id:target.requester_id,via_email:true});
+     return json(target.id);
+   }
+   if(path.startsWith('/rest/v1/rpc/')){
+     const values=await posted();
+     const target=visible.find(t=>t.id===values.p_ticket_id);
+     if(!target)return json(null,404);
+     if(path.endsWith('/submit_for_review')&&self.staff_role==='preparer'&&target.reviewer_id){
+       if(!target.submitted_for_review_at)comments.unshift({ticket_id:target.id,body:'Submitted for review.',id:crypto.randomUUID(),author_id:self.id,is_system:true,review_only:true,created_at:new Date().toISOString()});
+       target.submitted_for_review_at=new Date().toISOString();
+     }else if(self.role==='admin'||self.staff_role==='reviewer'){
+       if(path.endsWith('/assign_tax_experts')){
+         const owner=profiles.find(p=>p.id===values.p_assignee_id);
+         const reviewer=profiles.find(p=>p.id===values.p_reviewer_id);
+         if(!(owner?.role==='admin'&&!values.p_reviewer_id||owner?.staff_role==='preparer'&&reviewer?.staff_role==='reviewer'))return json({},400);
+         if(target.assigned_to!==owner.id)target.submitted_for_review_at=null;
+         target.assigned_to=owner.id;
+         target.reviewer_id=reviewer?.id??null;
+         if(target.status==='new')target.status='open';
+       }else if(path.endsWith('/update_ticket_workflow')){
+         target.status=values.p_status;target.priority=values.p_priority;target.submitted_for_review_at=null;
+       }else return json(null,403);
+     }else return json(null,403);
+     return json(null);
+   }
+   if(path==='/api/sync-ticket-replies')return json({mailbox:'INBOX',imported:0});
+   if(path==='/api/ticket-notification')return json({preview:true,sent:0});
+   if(path==='/rest/v1/portal_comments')return json(comments.filter(c=>has(c.ticket_id)&&(!c.review_only||self.staff_role==='reviewer'||self.id===c.author_id)).map(c=>({...c,notification_reads:receipts.has(self.id+c.id)?[{activity_id:c.id}]:[]})));
+
+   if(path==='/rest/v1/portal_documents')return json(docs.filter(d=>has(d.ticket_id)).map(({data,...meta})=>({...meta,storage_path:self.role==='team'?null:meta.storage_path})));
+
+   if(path==='/api/document-preview'){
+     const doc=docs.find(d=>d.id===url.searchParams.get('id'));
+     if(!doc||!has(doc.ticket_id)||self.role!=='team')return json({},403);
+     try{
+       const result=await renderPage(doc.data,doc.file_name,Number(url.searchParams.get('page')));
+       res.writeHead(200,{...previewHeaders(result),'Cache-Control':'no-store'});
+       return res.end(result.bytes);
+     }catch{return json({},422);}
+   }
+   if(path==='/api/tax-filing-bank'&&req.method==='GET'){
+     const target=visible.find(t=>t.id===url.searchParams.get('ticket'));
+     if(!target||!self.active||self.removed_at||!((self.role==='admin'&&target.assigned_to===self.id)
+       ||(self.role==='team'&&self.staff_role==='reviewer'&&target.reviewer_id===self.id)))return json({error:'Bank details access denied.'},403);
+     return json({bankName:'Sample Bank',accountType:'checking',routingNumber:'000000000',accountNumber:'DEMO'});
+   }
+   return json([]);
+  });
+ }
+}]});
+await server.listen();
+console.log(origin+'/portal.html?role=preparer');

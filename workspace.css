@@ -1,0 +1,179 @@
+/* Staff workspace. Keep public pages and the client organizer independent. */
+body:is([data-role=team],[data-role=admin]) .portal-shell {
+  --navy:#20223b; --teal:#5446c5; --line:#e3e4ee; --muted:#61667e; --canvas:#f5f5fb;
+  display:block;
+  & .portal-main {background:linear-gradient(115deg,#f1effd,#f5f6fa 52%,#eef6f7);min-height:100dvh}
+  & .portal-topbar {display:flex;align-items:center;gap:18px;min-height:70px;padding:0 clamp(16px,3vw,64px);background:#fff;border-bottom:1px solid var(--line)}
+  & .portal-sidebar {display:contents}
+  & :is(.sidebar-signout,.portal-brand-block,.mobile-menu,.sidebar-profile,.nav-section-label,.topbar-context,.topbar-heading h1,.desk-heading>*,.section-toolbar p,.ticket-workflow small,.ticket-filters) {display:none}
+  & .desk-heading {font-size:0}
+  & .topbar-actions {margin-left:auto}
+  & .portal-nav {display:flex;align-items:center;flex-direction:row;gap:6px;margin:0;padding:0;flex:none}
+  & .desk-logo {display:flex;align-items:center;gap:10px;color:#20223b;font:700 21px/1.2 Manrope,sans-serif;letter-spacing:-.9px;margin-right:clamp(12px,3vw,55px)}
+  & .desk-logo span {display:block;font:600 10px/1.4 'DM Sans',sans-serif;letter-spacing:1.65px;color:#716d92;text-transform:uppercase}
+  & .desk-logo img {height:38px;width:38px}
+  & .portal-nav-item {display:inline-flex;align-items:center;justify-content:center;min-height:40px;width:auto;padding:8px 13px;gap:8px;font:600 14px 'DM Sans',sans-serif;color:#61667e;box-shadow:none;transform:none;border:0;background:none;white-space:nowrap}
+  & .portal-nav-item span {display:inline-flex}
+  & .portal-nav-item .nav-icon {width:18px;height:18px;background:none;border:0;box-shadow:none;color:inherit}
+  & .nav-icon svg {width:18px;height:18px;stroke-width:1.75}
+  & .portal-nav-item b {display:block;font-size:12px;padding:2px 6px;min-width:21px;border-radius:6px;background:#ececf5;text-align:center;color:#595e77}
+  & .portal-nav-item:hover {background:#eeedf7;color:#38336e}
+  & .portal-nav .portal-nav-item.active {background:#efedff;color:#4b3ec1}
+  & .portal-nav .portal-nav-item.active b {background:#dcd8ff;color:#4338a4}
+  & .work-strip {grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;min-width:0;padding:4px 0 6px}
+  & .work-title {display:flex;align-items:center;gap:12px}
+  & .work-title h2 {font:700 clamp(23px,2vw,32px) Manrope,sans-serif;letter-spacing:-1px;color:#212039;margin:0}
+  & #refreshWork {display:grid;place-items:center;border:1px solid #dcdbea;color:#5d567e;background:white;width:32px;height:32px;border-radius:50%;cursor:pointer}
+  & #refreshWork svg {width:16px;stroke:currentColor;stroke-width:1.8;fill:none}
+  & #refreshWork[aria-busy=true] {cursor:progress;color:#4b3ec1;background:#efedff;border-color:#dcd8ff}
+  @media (prefers-reduced-motion:no-preference) {
+    & #refreshWork[aria-busy=true] svg {animation:round-spin .7s linear infinite;transform-origin:center}
+  }
+  & .desk-queues {display:flex;gap:5px;min-width:0;max-width:100%;overflow:auto;scrollbar-width:thin;padding:3px 0}
+  & .desk-queues .portal-nav-item {font-size:13px;min-height:37px;gap:6px;padding:7px 10px;border-radius:24px}
+  & .desk-queues b {background:#ffffffb0}
+  & .desk-queues .active {background:#292944;color:white}
+  & .desk-queues .active b {background:#ffffff26;color:white}
+  & .desk-queues .nav-icon {width:16px;height:16px}
+  & .desk-queues [data-queue=priority]:not(.active) .nav-icon {color:#d15d37}
+  & .desk-queues [data-queue=review]:not(.active) .nav-icon {color:#6355cb}
+  & .desk-queues [data-queue=closed]:not(.active) .nav-icon {color:#0c866b}
+  & #reviewHandoff {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 14px;border-radius:10px;background:#f1efff;color:#463a99;font:600 14px 'DM Sans',sans-serif;margin-top:12px}
+  & #submitReview {border:none;background:var(--teal);color:white;cursor:pointer;border-radius:8px;padding:10px 16px;font:600 14px 'DM Sans',sans-serif}
+  & button:disabled {opacity:.55;cursor:default}
+  & .ticket-detail .ticket-workflow button,& .ticket-detail .team-assignment button {background:var(--teal)}
+  & .ticket-detail .detail-tabs button.active {color:var(--teal);border-bottom-color:var(--teal)}
+  & .ticket-id {color:var(--teal)}
+  & .activity-icon:not(.system),& .account-menu-trigger .avatar {background:#433c77;color:white}
+  & .ticket-detail .ticket-metadata>div {background:#f8f8fc;border-color:#eaeaf1}
+  & .account-menu-copy strong,& .account-menu button strong,& .account-menu-heading strong {font-size:14px}
+  & .account-menu-copy small,& .account-menu button small {font-size:12px}
+  & .workspace-view {padding:20px clamp(16px,3vw,64px);gap:18px;max-width:1740px;margin:auto}
+  & .ticket-column,& .ticket-panel,& .global-document-row,& .user-directory-card {border:1px solid var(--line);box-shadow:0 2px 4px #21395006;border-radius:14px;min-width:0;background:white}
+  & .section-toolbar {padding:16px;align-items:center;gap:10px;display:flex;flex-wrap:wrap;flex-direction:row;justify-content:space-between;border:none}
+  & .section-toolbar h2 {font-size:19px}
+  & .ticket-filters button {font-size:12px;padding:6px 9px}
+  & .desk-search {display:flex;align-items:center;margin:0 14px 13px;gap:8px;padding:0 11px;border-radius:8px;border:1px solid #d2dfe7;color:var(--muted);background:#f8fafb}
+  & .desk-search svg {width:18px;height:18px;stroke:currentColor;stroke-width:1.7;fill:none;flex-shrink:0}
+  & .desk-search input {flex:1;background:none;min-width:0;font:inherit;font-size:14px;outline:none;border:0;height:40px}
+  & .desk-search:focus-within {outline:2px solid var(--teal)}
+  & kbd {border:1px solid var(--line);border-radius:4px;padding:1px 6px;background:white}
+  & .reply-sync-bar {font-size:12px;color:#436576;background:#f5f9fb;border-block:1px solid var(--line);padding:8px 14px}
+  & .reply-sync-bar button {font-size:12px}
+  & .ticket-item {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:11px;padding:17px 14px;align-items:start;border-bottom:1px solid #e7edf1}
+  & .ticket-item.active {background:#f3f1ff;box-shadow:inset 3px 0 var(--teal)}
+  & .country-chip {display:grid;width:35px;height:35px;border-radius:50%;font-size:12px;background:#e1ddff;color:#493c9b;border:none}
+  & .ticket-item:nth-child(3n+2) .country-chip {background:#fde7db;color:#994121}
+  & .ticket-item:nth-child(3n) .country-chip {background:#d9f1eb;color:#246859}
+  & .ticket-summary {min-width:0}
+  & .ticket-item .ticket-time {white-space:normal;line-height:1.4;max-width:78px}
+  & .ticket-summary h3 {white-space:normal}
+  & .ticket-summary-row {display:flex;justify-content:flex-start;gap:9px}
+  & .ticket-summary small,& .ticket-time,& .ticket-summary p {font-size:12px;color:var(--muted)}
+  & .ticket-time {max-width:96px;white-space:normal;text-align:right}
+  & .queue-client {display:block;color:#12334a;font-size:15px;margin-top:6px}
+  & .ticket-summary h3 {font-size:13px;font-weight:500;line-height:1.5;margin:2px 0 5px;color:#405a6d}
+  & .mini-priority,& .priority-badge {font-size:11px}
+  & .ticket-detail-header h2 {font-size:21px}
+  & .ticket-id,& .ticket-metadata>div>span {font-size:11px;letter-spacing:.55px}
+  & .ticket-detail .ticket-metadata>div {padding:10px 12px;min-height:0}
+  & .ticket-metadata strong,& .ticket-request p {font-size:14px;overflow-wrap:anywhere}
+  & #clientContact {display:block;overflow-wrap:anywhere;line-height:1.6;color:var(--muted);font-size:13px}
+  & :is(.ticket-workflow,.team-assignment) {padding:10px 0;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0;gap:9px;align-items:center;display:flex;flex-direction:row;flex-wrap:wrap}
+  & :is(.ticket-workflow,.team-assignment)>div:first-child {min-width:82px}
+  & :is(.ticket-workflow,.team-assignment) span {font-size:13px;color:#334f61}
+  & :is(.workflow-controls,.assignment-controls) {display:grid;flex:1 1 330px;grid-template-columns:1fr 1fr auto;gap:7px;min-width:0}
+  & :is(.workflow-controls,.assignment-controls) :is(button,select) {font-size:13px;height:38px;min-width:0;width:100%;border-radius:8px}
+  & :is(.workflow-controls,.assignment-controls) button,& .comment-form button {background:var(--teal);color:#fff;min-width:80px}
+  & .detail-tabs button,& .comment-form textarea,& .comment-form button,& .activity-item p,& .global-document-row strong,& .document-item strong,& .workspace-view-heading p,& .user-directory-tabs button {font-size:14px}
+  & .activity-item time,& .global-document-row small,& .document-item small,& .user-card-copy small,& .user-card-copy p,& .user-card-actions button,& .global-document-actions button,& .document-row-actions button {font-size:12.5px}
+  & .activity-item p {line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+  & .activity-item strong {display:block;color:#174d60;margin-bottom:3px}
+  & .comment-form textarea {min-height:60px}
+  & .workspace-view-heading h2 {font-size:24px}
+  & .workspace-view-heading .eyebrow {display:none}
+  & #peopleSearch,& .workspace-search input {padding:10px 13px;border:1px solid #cddbe3;border-radius:8px;font-size:14px}
+  & #peopleSearch {margin:12px 0;width:min(400px,100%)}
+  & .user-card-copy strong {font-size:16px}
+  & .user-card-copy span,& .user-state,& .document-type-badge {font-size:11.5px}
+  & .retention-notice p {font-size:13px}
+  & .portal-nav-item:focus-visible {outline:2px solid var(--teal);outline-offset:-2px}
+  @media(min-width:861px){
+
+    & .portal-content {grid-template-columns:minmax(334px,34%) minmax(0,1fr)}
+    & .ticket-column {min-height:0;max-height:calc(100dvh - 194px);position:sticky;top:86px}
+    & .ticket-list {overflow:auto;max-height:none}
+    & .ticket-panel {max-height:none}
+  }
+  @media(max-width:1100px){
+    & .workspace-view {padding:12px;gap:10px}
+    & .portal-sidebar {padding-inline:9px}
+    & .global-document-row {grid-template-columns:auto minmax(0,1fr)}
+    & .global-document-actions {grid-column:1/-1;justify-content:flex-start}
+    & .ticket-item {padding:12px}
+    & .ticket-time {font-size:11px;max-width:70px}
+    & .ticket-metadata {grid-template-columns:repeat(2,minmax(0,1fr))}
+    & .ticket-metadata>div {grid-column:span 1}
+  }
+  @media(max-width:860px){
+    & .portal-topbar {display:grid;grid-template-columns:1fr auto;gap:7px;padding:10px 12px 6px}
+    & .desk-logo {margin:0}
+    & .topbar-actions {grid-area:1/2}
+    & .topbar-heading {display:none}
+    & .portal-nav .portal-nav-item {grid-row:2;padding:7px 10px}
+    & .portal-nav {display:flex;grid-area:2/1/3/-1;justify-content:start;overflow-x:auto}
+    & .desk-logo {position:absolute;top:11px;left:14px}
+    & .work-strip {display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+    & .portal-nav .portal-nav-item b {display:none}
+    & .portal-nav .portal-nav-item {font-size:13px}
+    & .work-title h2 {font-size:22px}
+    & .ticket-panel {scroll-margin-top:122px}
+    & .portal-nav {overflow:visible}
+    & .ticket-list {max-height:255px;overflow:auto}
+    & .desk-heading {font-size:0;gap:0}
+    & .desk-heading span,& kbd {display:none}
+    & .desk-heading strong {font-size:16px}
+
+  }
+  @media(min-width:861px) and (max-width:1100px){
+    & .ticket-detail .ticket-metadata {grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+    & .ticket-detail .ticket-metadata>div {padding:9px}
+    & .ticket-detail .ticket-metadata>div:is(.ticket-client,.ticket-request) {grid-column:span 2}
+    & .ticket-detail .ticket-metadata strong {font-size:13px}
+    & .ticket-detail .ticket-metadata>div>span {font-size:11px}
+  }
+  @media(max-width:720px){
+    & .desk-queues {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+    & .desk-queues .portal-nav-item {font-size:12px;padding:6px;gap:4px;border:1px solid #dedfeb;border-radius:9px}
+    & .desk-queues .portal-nav-item:not(.active) {background:#ffffffb0}
+    & .desk-queues .nav-icon {display:none}
+    & .desk-queues b {padding:2px;min-width:14px;font-size:11px}
+  }
+  @media(max-width:410px){
+    & .desk-queues {grid-template-columns:repeat(2,minmax(0,1fr))}
+    & .desk-queues .portal-nav-item {min-height:34px;justify-content:space-between;padding-inline:10px}
+  }
+  @media(max-width:540px){
+    & .ticket-detail-header h2 {font-size:18px}
+    & :is(.workflow-controls,.assignment-controls) {grid-template-columns:1fr 1fr}
+    & :is(.workflow-controls,.assignment-controls) button {grid-column:1/-1}
+    & .comment-form {display:grid;grid-template-columns:1fr}
+    & .ticket-metadata>div {padding:9px}
+    & .portal-nav-item {min-height:42px}
+  }
+}
+#callWorkspace {background:#f2f5f8;min-height:100dvh}
+#callWorkspace header {background:#102c40;padding:12px 5%;max-width:none}
+#callWorkspace header img {background:white;border-radius:9px;padding:5px}
+#callWorkspace summary {grid-template-columns:1fr auto;gap:12px}
+#callWorkspace details {box-shadow:0 2px 4px #21395008}
+#callWorkspace h1 {color:#102c40;letter-spacing:-1px}
+
+body[data-staff=preparer] #ticketDetail .ticket-workflow {display:none}
+body:is([data-role=team],[data-role=admin]) .portal-nav-item.client-only {display:none!important}
+body:is([data-role=team],[data-role=admin]) #ticketsView .ticket-column {align-self:start}
+@media(max-width:390px){
+  body:is([data-role=team],[data-role=admin]) .portal-nav .portal-nav-item {gap:5px;padding:6px 7px}
+  body:is([data-role=team],[data-role=admin]) .ticket-item .country-chip {display:none}
+  body:is([data-role=team],[data-role=admin]) .ticket-item {grid-template-columns:minmax(0,1fr) auto}
+}
