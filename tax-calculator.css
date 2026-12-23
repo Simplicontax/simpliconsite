@@ -1,0 +1,148 @@
+/* Homepage calculator only. All selectors are scoped to preserve the existing UI. */
+.tax-section { padding: 100px 0; background: var(--canvas); scroll-margin-top: 110px; }
+.tax-section [hidden] { display: none !important; }
+.tax-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 3rem; margin-bottom: 2.5rem; }
+.tax-intro .section-heading { max-width: 650px; }
+.tax-intro .section-heading h2 { font-size: clamp(2.1rem, 4vw, 3.3rem); }
+.tax-benefits { display: grid; gap: .8rem; padding-bottom: .4rem; color: var(--blue); font-size: .8rem; font-weight: 600; }
+.tax-workspace { display: grid; grid-template-columns: 1.12fr 1fr; border: 1px solid var(--line); border-radius: 24px; overflow: hidden; background: #fff; box-shadow: 0 16px 45px rgba(19,61,81,.05); }
+.tax-form { min-width: 0; padding: 2.25rem; }
+.tax-form-top, .tax-result-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.tax-step-label { color: var(--green-dark); font-size: .65rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.tax-form h3 { margin: .6rem 0 1.6rem; font-family: 'Manrope', sans-serif; font-size: 1.25rem; letter-spacing: -.035em; }
+.tax-section button, .tax-section input, .tax-section select { font: inherit; }
+.tax-reset { padding: .5rem .1rem; border: 0; background: transparent; color: var(--muted); font-size: .75rem !important; cursor: pointer; }
+.tax-reset:hover { color: var(--blue); }
+.tax-select-grid { display: grid; grid-template-columns: .85fr 1.15fr; gap: 1rem; }
+.tax-field label, .tax-children-row label { display: block; color: var(--ink); font-size: .82rem; font-weight: 700; }
+.tax-field select { width: 100%; min-height: 48px; margin-top: .55rem; padding: .7rem .6rem; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: #fff; font-size: .8rem; }
+.tax-help { margin: .55rem 0 0; color: var(--muted); font-size: .71rem; line-height: 1.6; }
+.tax-help a, .tax-assumptions a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+.tax-money-field { margin-top: 1.6rem; }
+.tax-label-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.tax-label-row > span { color: var(--muted); font-size: .65rem; }
+.tax-number { display: flex; align-items: center; gap: .55rem; margin-top: .65rem; padding: .35rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.tax-number:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(14,82,115,.1); }
+.tax-number button { display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; border: 0; border-radius: 8px; color: var(--blue); background: var(--sky); font-size: 1.2rem; cursor: pointer; }
+.tax-number button:hover { background: #d9edf7; }
+.tax-number > span { color: var(--muted); }
+.tax-number input { width: 100%; min-width: 0; padding: .2rem 0; border: 0; color: var(--ink); background: transparent; font-family: 'Manrope', sans-serif; font-size: 1.15rem; font-weight: 700; appearance: textfield; -moz-appearance: textfield; }
+.tax-number input::-webkit-inner-spin-button, .tax-number input::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
+.tax-number input:focus { outline: 0; }
+.tax-range { display: block; width: 100%; height: 22px; margin: .75rem 0 .1rem; accent-color: var(--blue); cursor: pointer; }
+.tax-range-labels { display: flex; justify-content: space-between; color: var(--muted); font-size: .65rem; }
+.tax-children-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.6rem; padding-top: 1.4rem; border-top: 1px solid var(--line); }
+.tax-child-number { width: 137px; flex-shrink: 0; margin: 0; gap: .2rem; }
+.tax-child-number input { text-align: center; font-size: 1rem; }
+.tax-child-number button { width: 32px; height: 34px; }
+.tax-checkbox { display: flex; align-items: flex-start; gap: .55rem; margin-top: 1rem; color: var(--ink); font-size: .75rem; line-height: 1.6; cursor: pointer; }
+.tax-checkbox input { width: 17px; height: 17px; flex-shrink: 0; margin: .1rem 0 0; accent-color: var(--blue); }
+.tax-checkbox:has(input:disabled) { color: var(--muted); cursor: default; }
+.tax-error { margin-bottom: 0; padding: .7rem; border-radius: 8px; color: #943b21; background: #fff1e9; font-size: .75rem; line-height: 1.5; }
+.tax-result { min-width: 0; padding: 2.25rem; border-left: 1px solid var(--line); background: linear-gradient(150deg, #eff8f4, #f1f8fb); }
+.tax-year-badge { padding: .4rem .65rem; border: 1px solid #d2e7dc; border-radius: 7px; background: #fff; color: var(--green-dark); font-size: .65rem; font-weight: 700; }
+.tax-result-label { margin: 2rem 0 .5rem; color: var(--ink); font-size: .85rem; font-weight: 600; }
+.tax-result-amount { margin: 0; color: var(--green-dark); font-family: 'Manrope', sans-serif; font-size: clamp(2.5rem, 5vw, 4.25rem); font-weight: 800; letter-spacing: -.055em; line-height: 1.15; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.tax-owed .tax-result-amount { color: #99551f; }
+.tax-invalid .tax-result-amount { color: var(--muted); }
+.tax-result-explanation { min-height: 3.2em; margin: .8rem 0 1.5rem; color: var(--muted); font-size: .78rem; line-height: 1.65; }
+.tax-rate-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: 1rem 0 1.3rem; border-block: 1px solid #d5e5e2; }
+.tax-rate-grid div { display: flex; flex-direction: column; gap: .35rem; }
+.tax-rate-grid strong { color: var(--blue); font-family: 'Manrope', sans-serif; font-size: 1.3rem; }
+.tax-rate-grid span { color: var(--muted); font-size: .67rem; }
+.tax-breakdown { margin: 1.4rem 0; }
+.tax-breakdown summary { display: flex; align-items: center; justify-content: space-between; padding: .3rem 0; color: var(--blue); font-size: .8rem; font-weight: 700; cursor: pointer; list-style: none; }
+.tax-breakdown summary::-webkit-details-marker { display: none; }
+.tax-breakdown summary > span { font-size: 1.15rem; }
+.tax-breakdown[open] summary > span { transform: rotate(45deg); }
+.tax-breakdown dl { margin: 1rem 0 0; }
+.tax-breakdown dl > div { display: flex; justify-content: space-between; gap: 1rem; margin-top: .75rem; font-size: .75rem; line-height: 1.45; }
+.tax-breakdown dt { color: var(--muted); }
+.tax-breakdown dd { flex-shrink: 0; margin: 0; color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.tax-breakdown-total { padding-top: .75rem; border-top: 1px solid #d5e5e2; }
+.tax-credit-note { color: var(--muted); font-size: .7rem; line-height: 1.6; }
+.tax-section .tax-cta { display: flex; justify-content: space-between; width: 100%; margin-top: 1.5rem; color: #fff; background: var(--blue); font-size: .8rem; }
+.tax-section .tax-cta:hover { background: var(--blue-dark); }
+.tax-result-footnote { margin: 1rem 0 0; color: var(--muted); font-size: .68rem; text-align: center; line-height: 1.6; }
+.tax-result-footnote a { color: var(--blue); font-weight: 700; }
+.tax-assumptions { padding: 1.25rem 0 .5rem; }
+.tax-assumptions summary { width: fit-content; color: var(--blue); font-size: .75rem; font-weight: 600; cursor: pointer; }
+.tax-assumptions p { max-width: 1020px; color: var(--muted); font-size: .75rem; line-height: 1.7; }
+.tax-scope-note { margin: .7rem 0 0; color: var(--muted); font-size: .68rem; line-height: 1.6; }
+.tax-section :focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
+.tax-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 960px) {
+  .tax-intro { align-items: flex-start; flex-direction: column; gap: 1.5rem; }
+  .tax-benefits { display: flex; flex-wrap: wrap; gap: .6rem 1.5rem; }
+  .tax-form, .tax-result { padding: 1.5rem; }
+}
+@media (max-width: 720px) {
+  .calculator-in-view .floating-contact-rail { visibility: hidden; pointer-events: none; }
+  .tax-section { padding: 72px 0; }
+  .tax-workspace { grid-template-columns: 1fr; border-radius: 18px; }
+  .tax-result { border-top: 1px solid var(--line); border-left: 0; }
+  .tax-form, .tax-result { padding: 1.4rem; }
+  .tax-result-amount { font-size: clamp(2.5rem, 10vw, 3.5rem); }
+  .tax-select-grid { grid-template-columns: 1fr; }
+  .tax-children-row { gap: .5rem; }
+  .tax-child-number { width: 122px; }
+  .tax-benefits { font-size: .72rem; }
+}
+
+.tax-extra-grid {display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid var(--line)}
+.tax-extra-field {margin-top:.8rem}
+.tax-extra-field>input {width:100%;min-height:46px;margin-top:.6rem;padding:.6rem .8rem;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:white}
+.tax-result {position:relative}
+.tax-result-amount {position:relative;z-index:1;transition:color .3s ease}
+.tax-owed .tax-result-amount {color:#bb3434}
+.refund-coins {position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10000}
+.tax-even .tax-result-amount {color:var(--blue)}
+@media(max-width:620px) {.tax-extra-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce) {.tax-result-amount{transition:none}}
+
+/* Keep native keyboard selection and form validation in the themed pickers. */
+.tax-section .tax-field select {
+  font:700 .9rem/1.4 Manrope,"DM Sans",sans-serif;
+  color:var(--blue-dark);padding:.8rem;border-color:#cbdfe6;border-radius:12px;
+  background:linear-gradient(110deg,#f5fbff,#f8fcf7);cursor:pointer;
+}
+.tax-select-grid {grid-template-columns:minmax(0, .85fr) minmax(0,1.15fr)}
+.tax-select-grid .tax-field {min-width:0}
+.tax-field select:is(:hover,:focus-visible,:open) {
+  border-color:#338298;box-shadow:0 0 0 3px #0e527311;
+}
+.tax-field option {font:600 .92rem/1.5 "DM Sans",sans-serif;color:var(--ink)}
+@supports (appearance:base-select) {
+  .tax-field select,.tax-field select::picker(select) {appearance:base-select}
+  .tax-field select {display:flex;align-items:center;gap:.5rem;text-align:left;white-space:normal}
+  .tax-field select::picker-icon {
+    content:"";flex:none;width:7px;height:7px;margin:-3px 4px 0 auto;
+    border:solid var(--blue);border-width:0 2px 2px 0;rotate:45deg;
+  }
+  .tax-field select:open::picker-icon {rotate:225deg;margin-top:4px}
+  .tax-field select::picker(select) {
+    margin-block:6px;padding:6px;max-height:min(365px,48dvh);
+    border:1px solid #cbdfe6;border-radius:15px;background:white;
+    box-shadow:0 15px 36px #083b5624,0 3px 6px #083b5609;
+    scrollbar-width:thin;scrollbar-color:#b4d2dc transparent;
+  }
+  .tax-field option {
+    display:flex;align-items:center;gap:6px;min-height:44px;
+    padding:10px 12px;border-radius:9px;white-space:normal;cursor:pointer;
+  }
+  .tax-field option::checkmark {content:none}
+  .tax-field option:checked {
+    background:linear-gradient(105deg,#eaf5fb,#edf8eb);color:var(--blue-dark);font-weight:700;
+  }
+  .tax-field option:checked:after {
+    content:"✓";margin-left:auto;display:grid;place-items:center;flex:none;
+    width:19px;height:19px;border-radius:50%;background:#327932;color:white;font-size:12px;
+  }
+  .tax-field option:is(:hover,:focus-visible) {background:#e1f2fa;color:var(--blue);outline-offset:-2px}
+  @media(prefers-reduced-motion:no-preference) {
+    .tax-field select::picker-icon {transition:rotate .2s}
+    .tax-field select:open::picker(select) {animation:tax-picker-in .18s ease-out}
+  }
+}
+@keyframes tax-picker-in {from {opacity:0;scale:.98}}
+@media(max-width:960px) {.tax-select-grid {grid-template-columns:1fr}}
