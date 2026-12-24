@@ -37,7 +37,7 @@ async function textPage(text:string,page:number) {
   const count=Math.ceil(lines.length/54);
   check(page<=count);
   const body=lines.slice((page-1)*54,page*54).map((line,i)=>{
-    const safe=line.replace(/[\x00-\x1f]/g,' ').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+    const safe=line.replace(/[\x00-\x1f]/g,' ').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     return '<text x="52" y="'+(70+i*32)+'">'+safe+'</text>';
   }).join('');
   const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1840"><rect width="100%" height="100%" fill="white"/><g xml:space="preserve" fill="#143348" font-family="monospace" font-size="22">'+body+'</g></svg>';
