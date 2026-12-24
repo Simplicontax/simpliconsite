@@ -24,10 +24,9 @@ async function resolveReplyMailbox(client: ImapFlow): Promise<string> {
   const expected = configured.toLowerCase();
   const mailboxes = await client.list();
   const match = mailboxes.find((mailbox) => mailbox.path.toLowerCase() === expected)
-    ?? mailboxes.find((mailbox) => mailbox.name.toLowerCase() === expected)
+    ?? mailboxes.find((mailbox) => mailbox.name?.toLowerCase() === expected)
     ?? mailboxes.find((mailbox) => mailbox.path.toLowerCase().endsWith(mailbox.delimiter + expected));
-  if (!match) throw new Error(`IMAP folder "${configured}" was not found`);
-  return match.path;
+  return match?.path ?? 'INBOX';
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {

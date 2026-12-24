@@ -1,0 +1,33 @@
+import {utils,write} from '@e965/xlsx';
+import assert from 'node:assert/strict';
+import {parseLeads} from '../src/lead-import.ts';
+function book(rows){
+  const workbook=utils.book_new();
+  utils.book_append_sheet(workbook,utils.aoa_to_sheet(rows),'Leads');
+  return write(workbook,{type:'array',bookType:'xlsx'});
+}
+const header=['Full name','Phone','Email','Source','Notes'];
+const data=book([header,['Avery','+1 202 555 0195','avery@example.test','Webinar','Call later'],['Avery','12025550195'],['Kim',442079460123]]);
+const {rows,skipped}=parseLeads(data);
+assert.equal(skipped,1);
+assert.equal(rows.length,2);
+assert.equal(rows[0].phone,'+12025550195');
+assert.equal(rows[1].phone,'+442079460123');
+assert.throws(()=>parseLeads(book([header,['Test','bad']])),/Row 2/);
+assert.throws(()=>parseLeads(book([header,['Test','+12025550198','bad']])),/email/);
+assert.throws(()=>parseLeads(book([['Name','Phone']])),/template/);
+assert.throws(()=>parseLeads(book([header,['Test',{f:'1+2',v:123456789,t:'n'}]])),/formulas/);
+assert.throws(()=>parseLeads(book([header,...Array(1001).fill(['Test','+12025550198'])])),/1,000/);
+console.log('PASS Excel lead import, validation and duplicate detection');
+import {allocateLeads} from '../src/lead-allocation.ts';
+const split=(n,mode='equal',counts=[])=>allocateLeads(n,['sam','mia'],mode,new Map(counts.map((v,i)=>[['sam','mia'][i],v])));
+assert.deepEqual(split(5).plan.map(p=>p.count),[3,2]);
+assert.equal(split(0).valid,false);
+assert.equal(split(1).valid,true);
+assert.equal(split(5,'custom',['2','3']).valid,true);
+assert.equal(split(5,'custom',['3','3']).remaining,-1);
+assert.equal(split(5,'custom',['0','5']).valid,true);
+assert.equal(split(5,'custom',['','5']).valid,false);
+assert.equal(split(5,'custom',['2.5','2.5']).valid,false);
+assert.equal(allocateLeads(4,['sam'],'custom',new Map()).plan[0].count,4);
+console.log('PASS equal and custom counts, invalid totals, single assistant');

@@ -83,10 +83,9 @@ async function resolveReplyMailbox(client: ImapFlow): Promise<string> {
   const expected = configured.toLowerCase();
   const mailboxes = await client.list();
   const match = mailboxes.find((mailbox: any) => mailbox.path.toLowerCase() === expected)
-    ?? mailboxes.find((mailbox: any) => mailbox.name.toLowerCase() === expected)
+    ?? mailboxes.find((mailbox: any) => mailbox.name?.toLowerCase() === expected)
     ?? mailboxes.find((mailbox: any) => mailbox.path.toLowerCase().endsWith(mailbox.delimiter + expected));
-  if (!match) throw new Error(`IMAP folder "${configured}" was not found`);
-  return match.path;
+  return match?.path ?? 'INBOX';
 }
 
 Deno.serve(async (req: Request) => {
@@ -185,16 +184,12 @@ Deno.serve(async (req: Request) => {
     } finally { lock.release(); }
   } catch (error: any) {
     const message = error instanceof Error ? error.message : String(error);
-    const isFolderMissing = /IMAP folder .* was not found/i.test(message);
     const diagnostic = {
       command: typeof error?.command === 'string' ? error.command : undefined,
       responseStatus: typeof error?.responseStatus === 'string' ? error.responseStatus : undefined,
       responseText: typeof error?.responseText === 'string' ? error.responseText : undefined,
     };
     console.error('Ticket email reply sync failed', { message, ...diagnostic });
-    if (isFolderMissing) {
-      return new Response(JSON.stringify({ error: message, hint: 'Create the folder in GoDaddy Webmail and add a filter rule to move ticket replies into it.', diagnostic }), { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-    }
     return new Response(JSON.stringify({ error: 'Could not sync ticket replies', detail: message, diagnostic }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   } finally { await client.logout().catch((): void => undefined); }
   

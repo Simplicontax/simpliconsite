@@ -1,8 +1,10 @@
+import {previewLeads} from './preview-leads.mjs';
 // Loopback-only demo. No credentials or live storage.
 import { createServer } from 'vite';
 import { samples } from './document-pages.mjs';
 import { renderPage,previewHeaders } from '../server/document-pages.ts';
-const origin='http://127.0.0.1:4199';
+const port=Number(process.env.STAFF_PREVIEW_PORT||4199);
+const origin='http://127.0.0.1:'+port;
 process.env.VITE_SUPABASE_URL=origin;
 process.env.VITE_SUPABASE_PUBLISHABLE_KEY='local-demo';
 const profiles=['admin','preparer','reviewer','assistant','client'].map((access,i)=>({
@@ -13,6 +15,8 @@ const profiles=['admin','preparer','reviewer','assistant','client'].map((access,
 profiles.push({...profiles[1],id:crypto.randomUUID(),access:'preparer2',full_name:'Owen Li',email:'owen@simplicontax.com'},
  {...profiles[2],id:crypto.randomUUID(),access:'reviewer2',full_name:'Lena Chen',email:'lena@simplicontax.com'},
  {...profiles[0],id:crypto.randomUUID(),access:'admin2',full_name:'Tara Roy',email:'tara@simplicontax.com'});
+profiles.push({...profiles[3],id:crypto.randomUUID(),access:'assistant2',full_name:'Mia Chen',email:'mia@simplicontax.com'});
+const leadHandler=previewLeads(profiles);
 const encode=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
 const tokens=new Map();
 const signIns=new Map();
@@ -20,7 +24,10 @@ const runId=crypto.randomUUID();
 const mobileSessions=new Set();
 const organizerKeys='employment capital_gains property rental self_employment interest_dividends retirement digital_assets foreign_activity dependents unemployment state_refund disability_benefits gambling cancelled_debt estimated_payments'.split(' ');
 const organizerAnswers=Object.fromEntries(organizerKeys.filter(key=>!['employment','state_refund'].includes(key)).map(key=>[key,['interest_dividends','capital_gains'].includes(key)]));
-let organizerOwner=null;
+const drafts=['Jordan Taylor','Mira Singh','Dylan Stone','Jamie Green','Avery Park'].map((full_name,i)=>({
+  client_id:crypto.randomUUID(),full_name,opened:new Set(),
+  saved:i===2?Object.fromEntries(organizerKeys.map(k=>[k,false])):Object.fromEntries(Object.entries(organizerAnswers).slice(i*3))
+}));
 const ticket={id:'b87f8a09-40af-47fb-b00f-f7de73f63b5c',ticket_number:'ST-002000',requester_id:profiles[4].id,requester_name:'Casey Client',subject:'U.S. tax filing questionnaire',description:'2025 return',country:'United States',tax_year:2025,status:'open',priority:'Normal',updated_at:new Date().toISOString(),assigned_to:profiles[1].id,reviewer_id:profiles[2].id};
 const tickets=[ticket,...['pending_for_review','waiting_for_client','work_in_progress','completed'].map((status,i)=>({...ticket,id:ticket.id.slice(0,-1)+i,ticket_number:'ST-00199'+(9-i),subject:['Investment income review','Missing W-2 form','Rental property expenses','Federal return'][i],description:['Review brokerage statements','Awaiting the second W-2','Confirm deductible expenses','Filing complete'][i],requester_name:['Maya Patel','Jordan Lee','Avery Wilson','Sam Rivera'][i],priority:['High','Normal','Urgent','Low'][i],status,updated_at:new Date(Date.now()-3600000*(i+1)).toISOString()}))];
 tickets[2].assigned_to=profiles[5].id;
@@ -32,7 +39,7 @@ tickets.push({...ticket,id:crypto.randomUUID(),ticket_number:'ST-002001',subject
 const comments=tickets.map((t,i)=>({id:'sample'+i,ticket_id:t.id,author_id:ticket.requester_id,created_at:t.updated_at,body:i?t.description:'I uploaded my W-2 and bank statement. Can you confirm you have everything?',via_email:i===0,notification_reads:[]}));
 const receipts=new Set();
 const docs=[...await samples()].map(([file_name,data],i)=>({id:'10000000-0000-4000-8000-00000000000'+i,file_name,data,ticket_id:ticket.id,uploaded_by:profiles[4].id,created_at:ticket.updated_at,storage_path:ticket.id+'/'+file_name,size_bytes:data.length}));
-const server=await createServer({cacheDir:'node_modules/.vite-assignments',server:{host:'127.0.0.1',port:4199,strictPort:true},plugins:[{
+const server=await createServer({cacheDir:'node_modules/.vite-assignments',server:{host:'127.0.0.1',port,strictPort:true},plugins:[{
  name:'local-staff-demo',
  transform(code,id){
    if(id.endsWith('/src/supabase.ts'))return code.replace('persistSession: true', 'storage: sessionStorage, storageKey: "demo-"+location.search, persistSession: true');
@@ -50,6 +57,7 @@ const server=await createServer({cacheDir:'node_modules/.vite-assignments',serve
    const exp=Math.floor(Date.now()/1000)+86400;
    const token=encode({alg:'HS256',typ:'JWT'})+'.'+encode({sub:profile.id,exp,session_id:crypto.randomUUID(),role:'authenticated'})+'.preview';
    tokens.set(token,profile);
+   if(profile.role==='team'&&url.searchParams.get('demo')==='approved')signIns.set(token,{request_id:crypto.randomUUID(),state:'approved',full_name:profile.full_name,email:profile.email,staff_role:profile.staff_role,requested_at:new Date().toISOString(),last_seen:new Date().toISOString(),pc_name:'Demo desktop',ip:'127.0.0.1',user_agent:'Desktop preview'});
    if(url.searchParams.get('device')==='mobile')mobileSessions.add(token);
    const user={id:profile.id,email:profile.email,role:'authenticated',aud:'authenticated',app_metadata:{},user_metadata:{full_name:profile.full_name}};
    const session={access_token:token,user,refresh_token:'preview',expires_at:exp,expires_in:86400,token_type:'bearer'};
@@ -66,7 +74,7 @@ const server=await createServer({cacheDir:'node_modules/.vite-assignments',serve
    const self=tokens.get(req.headers.authorization?.slice(7));
    const json=(obj,status=200)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(obj));};
    if(!self)return json({},401);
-   const posted=async()=>{let raw='';for await(const chunk of req)raw+=chunk;return JSON.parse(raw);};
+   const posted=async()=>{let raw='';for await(const chunk of req)raw+=chunk;return JSON.parse(raw||"{}");};
    if(path==='/auth/v1/logout'){
      signIns.delete(req.headers.authorization.slice(7));
      mobileSessions.delete(req.headers.authorization.slice(7));
@@ -112,15 +120,25 @@ const server=await createServer({cacheDir:'node_modules/.vite-assignments',serve
    }
    const visible=tickets.filter(t=>self.role==='client'?self.id===t.requester_id:self.staff_role==='reviewer'?t.reviewer_id===self.id:t.assigned_to===self.id);
    const has=id=>visible.some(t=>t.id===id);
+   const rpc=path.split('/').pop();
+   if(['list_leads','distribute_leads','log_lead_call','assign_leads','import_leads','lead_assistants'].includes(rpc))return leadHandler(rpc,self,posted,url,json);
+   if(rpc==='ticket_client_details'){
+     const {p_ticket}=await posted();
+     const t=visible.find(t=>t.id===p_ticket);
+     if(!t||self.staff_role==='assistant')return json(null);
+     return json({name:t.requester_name,year:t.tax_year,country:t.country,submitted:t.updated_at,birth:'1991-09-16',visa:'H1B',occupation:'Employed',marital:'Single',taxType:'SSN',answers:{...organizerAnswers,employment:true,state_refund:false}});
+   }
    if(path==='/rest/v1/portal_profiles'||path==='/rest/v1/profiles')return json(req.headers.accept?.includes('vnd.pgrst.object')?self:profiles.map(p=>self.role==='admin'||p===self?p:{...p,email:'',phone:null,job_title:null}));
    if(/^\/rest\/v1\/rpc\/(organizer_calls|open_organizer_for_call|release_organizer_call|save_organizer_answers)$/.test(path)){
-     if(self.staff_role!=='assistant'||!self.active||self.removed_at||(organizerOwner&&organizerOwner!==self.id))return json({message:'Access denied'},403);
-     if(path.endsWith('/organizer_calls'))return json([{client_id:profiles[4].id,full_name:profiles[4].full_name,missing:organizerKeys.filter(k=>!(k in organizerAnswers)),mine:organizerOwner===self.id}]);
+     if(self.staff_role!=='assistant'||!self.active||self.removed_at)return json({message:'Access denied'},403);
+     if(rpc==='organizer_calls')return json(drafts.map(d=>({client_id:d.client_id,full_name:d.full_name,missing:organizerKeys.filter(k=>!(k in d.saved)),mine:d.opened.has(self.id)})));
      const {client,answers,original}=await posted();
-     if(client!==profiles[4].id)return json({message:'Organizer unavailable'},404);
-     if(path.endsWith('/open_organizer_for_call')){organizerOwner=self.id;return json(organizerAnswers);}
-     if(organizerOwner!==self.id)return json({message:'Access denied'},403);
-     if(path.endsWith('/release_organizer_call')){organizerOwner=null;return json(null);}
+     const draft=drafts.find(d=>d.client_id===client);
+     if(!draft)return json({message:'Organizer unavailable'},404);
+     const organizerAnswers=draft.saved;
+     if(rpc==='open_organizer_for_call'){draft.opened.add(self.id);return json(organizerAnswers);}
+     if(!draft.opened.has(self.id))return json({message:'Access denied'},403);
+     if(rpc==='release_organizer_call'){draft.opened.delete(self.id);return json(null);}
      if(!answers||!original||!Object.keys(answers).length||Object.entries(answers).some(([k,v])=>!organizerKeys.includes(k)||typeof v!=='boolean'||organizerAnswers[k]!==original[k]))
        return json({message:'An answer changed. Refresh the organizer.'},409);
      Object.assign(organizerAnswers,answers);

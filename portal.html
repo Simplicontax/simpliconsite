@@ -10,6 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="portal.css">
     <link rel="stylesheet" href="workspace.css">
+    <link rel="stylesheet" href="leads.css">
 </head>
 <body data-role="client" class="app-initializing">
     <div class="app-bootstrap" id="appBootstrap" role="status" aria-live="polite">
@@ -138,14 +139,6 @@
         </div>
     </main>
 
-    <main id="callWorkspace" class="hidden">
-        <header><img src="/simplicon-logo-transparent.png" alt="Simplicon Tax"><button id="callLogout">Sign out</button></header>
-        <section><span class="eyebrow">Tax assistant</span><h1>Organizer follow-up</h1>
-            <p>Open an organizer to reserve it for your call. Fill in missing answers or correct answers the client confirms. Skip anything you can’t verify.</p>
-            <div class="call-tools"><input id="callSearch" type="search" aria-label="Search clients" placeholder="Search by client name"><button id="refreshCalls">Refresh</button></div>
-            <div id="callList"></div>
-        </section>
-    </main>
     <div class="portal-shell hidden" id="portalApp">
         <aside class="portal-sidebar" id="portalSidebar">
             <div class="portal-brand-block">
@@ -159,6 +152,12 @@
                 </button>
                 <button class="portal-nav-item" data-view="documents">
                     <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 12h6M9 16h6"/></svg></span><span>Documents</span><b id="documentNavCount">0</b>
+                </button>
+                <button class="portal-nav-item" data-view="leads">
+                    <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5zM3 8h4M3 16h4M10 17c0-4 7-4 7 0"/><circle cx="13.5" cy="9" r="2.2"/></svg></span><span>Leads</span>
+                </button>
+                <button class="portal-nav-item" data-view="calls">
+                    <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM9 14l2 2 5-5"/></svg></span><span>Questionnaires</span>
                 </button>
                 <button class="portal-nav-item admin-only" data-view="users" id="usersNavButton">
                     <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.4-3.2 2.2-5 5.5-5s5.1 1.8 5.5 5M16 7.5a2.5 2.5 0 0 1 0 5M16.5 14c2.5.3 3.8 1.9 4 4"/></svg></span><span>Users</span>
@@ -209,7 +208,17 @@
                 </div>
             </header>
 
-<section class="portal-content workspace-view" id="ticketsView">
+
+            <section class="workspace-view hidden" id="leadsView"></section>
+            <section class="workspace-view hidden" id="callsView">
+                <div id="callWorkspace">
+                  <div class="lead-heading"><div><h2>Unsubmitted questionnaires</h2><p>Review and complete answers with the client before submission.</p></div>
+                    <div class="call-tools"><input id="callSearch" type="search" aria-label="Search clients" placeholder="Search clients"><button id="refreshCalls"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6v5h-5M4 18v-5h5M20 11a8 8 0 0 0-15-3M4 13a8 8 0 0 0 15 3"/></svg>Refresh</button></div>
+                  </div>
+                  <div id="callList"></div>
+                </div>
+            </section>
+            <section class="portal-content workspace-view" id="ticketsView">
                 <div class="team-only work-strip"><div class="work-title"><h2>My assignments</h2><button id="refreshWork" aria-label="Refresh assignments" title="Refresh assignments"><svg viewBox="0 0 24 24"><path d="M21 5v6h-6M21 11a9 9 0 1 0-2 7"/></svg></button></div><div class="desk-queues team-only"><button type="button" class="portal-nav-item" data-queue="all"><span>All assigned</span><b>0</b></button><button type="button" class="portal-nav-item" data-queue="unread"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z M3 6l9 7 9-7"/></svg></span><span>Unread</span><b>0</b></button>
 <button type="button" class="portal-nav-item" data-queue="priority"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4q4-3 8 0t7 0v10q-3 3-7 0t-8 0"/></svg></span><span>High priority</span><b>0</b></button>
 <button type="button" class="portal-nav-item" data-queue="review"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5z M9 2h6v4H9z M8 13l3 3 5-6"/></svg></span><span>For review</span><b>0</b></button>
@@ -245,7 +254,7 @@
                             <div><span>Country</span><strong id="detailCountry"></strong></div>
                             <div><span>Tax year</span><strong id="detailYear"></strong></div>
                             <div><span>Owner</span><strong id="detailAssignee"></strong></div>
-                            <div class="ticket-client"><span>Client</span><strong id="detailRequester"></strong><small class="admin-only" id="clientContact"></small></div>
+                            <div class="ticket-client"><span>Client</span><strong id="detailRequester"></strong><button type="button" id="clientDetailsButton">Details</button><small class="admin-only" id="clientContact"></small></div>
                             <div class="ticket-request"><span>Request details</span><p id="detailDescription"></p><button type="button" class="hidden" id="viewFilingBankDetails">View bank details</button></div>
                         </div>
                         <div class="ticket-workflow team-only">
@@ -510,6 +519,10 @@
             <button type="button" id="viewerFit">Fit</button>
             <button type="button" id="viewerMore" aria-label="Zoom in">+</button>
         </footer>
+    </dialog>
+    <dialog id="clientDetailsDialog" class="lead-modal" aria-labelledby="clientDetailsTitle">
+        <header><h2 id="clientDetailsTitle">Client details</h2><form method="dialog"><button aria-label="Close client details">×</button></form></header>
+        <div id="clientDetailsContent"></div>
     </dialog>
     <dialog class="ticket-dialog" id="filingBankDialog" aria-labelledby="filingBankDialogTitle">
         <form method="dialog">

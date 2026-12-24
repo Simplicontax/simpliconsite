@@ -236,10 +236,9 @@ await run(`reset role; delete from auth.sessions where id=${other}; insert into 
 const fresh=await request(other);
 await run("select manage_staff_login('approve',"+fresh+")");
 await act(other);
-await count('organizer_calls()',0);
-await deny(openCall);
+await count('organizer_calls()',1);
 await deny(saveCall({employment:true},{employment:false}));
-await deny(`select fill_organizer_gaps(${client},'{"unemployment":true}')`);
+await run(openCall);
 await act(assist);
 await count('organizer_calls() where mine',1);
 await deny(saveCall({bank_method:true}));
@@ -260,6 +259,9 @@ await act(other);
 await run(openCall);
 await run(`select save_organizer_answers(${client},(select jsonb_object_agg(k,false) from unnest(filing_keys(1)||filing_keys(2)) k where k not in ('employment','state_refund','rental','property')),'{}')`);
 await count('organizer_calls() where mine and cardinality(missing)=0',1);
+await act(assist);
+await count('organizer_calls() where not mine and cardinality(missing)=0',1);
+await run(openCall);
 await act(client);
 await count("tax_filing_questionnaires where level_one_answers->>'property'='true' and level_two_completed_at is not null and level_one_completed_at is not null and submitted_at is null",1);
 await run(`reset role; update tax_filing_questionnaires set submitted_at=now() where client_id=${client}`);
@@ -268,6 +270,71 @@ await act(other);
 await count('organizer_calls()',0);
 await deny(openCall);
 await deny(saveCall({rental:true},{rental:false}));
+await act(admin);
+await count('lead_assistants()',2);
+const importBatch=`select import_leads(${assist},'[{"full_name":"Local Prospect","phone":"+12025550125","email":"prospect@example.test"}]')`;
+await run(importBatch);
+await run(importBatch);
+await count('list_leads()',1);
+await deny(`select import_leads(${prep},'[]')`);
+const leadId="'"+(await db.query('select id from list_leads()')).rows[0].id+"'";
+const recordCall=`select log_lead_call(${leadId},0,'Call Answered','Follow up',null,now(),'Call later')`;
+for(const who of [client,prep,review,other]){
+  await act(who);await count('list_leads()',0);await deny(recordCall);await deny(importBatch);
+}
+await act(assist);
+await count('list_leads() where email is null',1);
+await deny(`select assign_leads(array[${leadId}::uuid],${other})`);
+await deny(`select log_lead_call(${leadId},0,'Call Answered','Other',null,null,null)`);
+await deny(`select log_lead_call(${leadId},0,'Wrong Number','Follow up',null,now(),null)`);
+await deny(`select log_lead_call(${leadId},0,'Call Answered','Follow up',null,null,null)`);
+await run(recordCall);
+await deny(recordCall);
+await act(admin);
+await count(`list_leads(${leadId}) where history->0->>'comment'='Call later'`,1);
+await run(`select assign_leads(array[${leadId}::uuid],${other})`);
+await act(assist);await count('list_leads()',0);
+await act(other);await count(`list_leads(${leadId}) where jsonb_array_length(history)=2`,1);
+await run(`select log_lead_call(${leadId},2,'Call Answered','Not interested',null,now(),'Declined')`);
+await count("list_leads() where outcome='Not interested' and follow_up is null",1);
+await run(`select log_lead_call(${leadId},3,'Scheduled','Follow up',null,now()+interval '1 day','Check back')`);
+await count("list_leads() where outcome='Follow up' and follow_up>now()",1);
+let revision=4;
+for(const response of ['Line Busy','Voice Mail','Switched Off']){
+  await deny(`select log_lead_call(${leadId},${revision},'${response}',null,null,null,null)`);
+  await run(`select log_lead_call(${leadId},${revision++},'${response}',null,null,now(),null)`);
+  await count('list_leads() where follow_up is not null',1);
+}
+await deny(`select log_lead_call(${leadId},${revision},'Wrong Number',null,null,now(),null)`);
+await run(`select log_lead_call(${leadId},${revision++},'Wrong Number',null,null,null,null)`);
+await count("list_leads() where response='Wrong Number' and follow_up is null",1);
+await run(`select log_lead_call(${leadId},${revision++},'Call Answered','Other','Will check',now(),null)`);
+await run(`select log_lead_call(${leadId},${revision},'Call Answered','Questionnaire filled',null,now(),null)`);
+await count(`list_leads(${leadId}) where follow_up is null and history->0->>'follow_up' is not null`,1);
+await act(admin);
+const plan=(a,b)=>JSON.stringify([{assistant:assist.slice(1,-1),count:a},{assistant:other.slice(1,-1),count:b}]);
+const splitBatch=JSON.stringify([1,2,3].map(i=>({full_name:'Test '+i,phone:'+1202555013'+i})));
+const distribute=(a,b)=>`select distribute_leads('${plan(a,b)}','${splitBatch}',null)`;
+await deny(distribute(1,1));
+await deny(distribute(3,1));
+await deny(distribute(0,3));
+await count('list_leads()',1);
+await run(distribute(2,1));
+await deny(distribute(2,1));
+await count('list_leads()',4);
+await count(`list_leads() where assistant_id=${assist}`,2);
+await run(`select distribute_leads('${plan(1,2)}',null,array(select id from list_leads() where full_name like 'Test %' order by full_name))`);
+await count(`list_leads() where assistant_id=${assist}`,1);
+await act(assist);await deny(distribute(1,2));
+await run(`reset role; update tax_filing_questionnaires set ticket_id=${ticket} where client_id=${client};
+update tax_organizer_signups set answers=answers||'{"visaStatus":"F1","encryptedTaxId":"hidden","mailingAddress":"hidden"}'::jsonb where user_id=${client}`);
+for(const who of [admin,client,assist,other,prep,review]){
+  await act(who);
+  const details=(await db.query(`select ticket_client_details(${ticket}) as details`)).rows[0].details;
+  if([admin,client].includes(who)){
+    if(details?.visa!=='F1'||details.answers.employment!==true||/email|phone|address|encrypted|hidden|bank/i.test(JSON.stringify(details)))throw Error('Ticket details mismatch');
+  }else if(details)throw Error('Unassigned ticket details leaked');
+}
 await act(admin);await run("select manage_staff_login('revoke_all')");
 await count('admin_staff_logins()',0);
 for(const member of [prep,review,assist,other]){

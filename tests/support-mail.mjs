@@ -94,11 +94,12 @@ assert.equal(enquiry.replyTo,'visitor@example.test');
 assert.equal(enquiry.cc,undefined);
 assert.equal(enquiry.bcc,undefined);
 assert.ok(!JSON.stringify(enquiry).includes(escalation));
+process.env.TICKET_REPLY_IMAP_FOLDER='Ticket Replies';
 let searched=false;
 Object.assign(ImapFlow.prototype,{
  async connect(){assert.equal(this.options.auth.user,support)},
  async list(){return [{path:'INBOX'}]},
- async getMailboxLock(){return {release(){}}},
+ async getMailboxLock(path){assert.equal(path,'INBOX');return {release(){}}},
  async search(query){
    assert.deepEqual(query,{seen:false,subject:'ST-',to:support,not:{from:support}});
    searched=true;

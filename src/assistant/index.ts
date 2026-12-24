@@ -179,7 +179,6 @@ export function mountAssistant() {
 
   document.querySelector('.floating-contact-rail')?.append(launcher('site'))
   document.querySelector('#portalApp .topbar-actions')?.prepend(launcher('workspace'))
-  document.querySelector('#callWorkspace .call-tools')?.append(launcher('filing'))
   document.querySelector('#closeOrganizer')?.before(launcher('filing'))
   document.querySelector('#leaveFilingQuestionnaire')?.before(launcher('filing'))
   const auth = document.querySelector('#authShell')

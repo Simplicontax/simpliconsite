@@ -44,7 +44,7 @@ export function organizerCalls(client:SupabaseClient, toast:(text:string,error?:
     box.append(head,body);
     let dirty = false;
     function updateHead() {
-      status.textContent = row.mine ? 'Assigned to you' : 'Available for follow-up';
+      status.textContent = row.mine ? 'Opened by you' : 'Awaiting submission';
       count.textContent = row.missing.length ? row.missing.length + ' unanswered' : 'All answers saved';
       edit.setAttribute('aria-expanded',String(body.hasChildNodes()));
       edit.textContent = body.hasChildNodes() ? 'Close editor' : 'Edit organizer';
@@ -115,12 +115,12 @@ export function organizerCalls(client:SupabaseClient, toast:(text:string,error?:
         }
       };
       const footer = element('div','','call-footer');
-      const release = element('button','Return to queue','call-secondary');
+      const release = element('button','Finish editing','call-secondary');
       const undo = element('button','Undo changes','call-secondary');
       const save = element('button','Save answers');
       release.type = undo.type = 'button';
       save.type = 'submit';
-      release.hidden = !row.missing.length;
+
       footer.append(release,undo,save);
       form.append(footer);
       function changes() {
@@ -151,7 +151,7 @@ export function organizerCalls(client:SupabaseClient, toast:(text:string,error?:
       form.onchange = sync;
       undo.onclick = () => { form.reset(); missingOnly.dispatchEvent(new Event('change')); sync(); };
       release.onclick = async () => {
-        if (dirty || !confirm('Return this organizer to the follow-up queue? Saved answers will be kept.')) return;
+        if (dirty || !confirm('Finish editing? Saved answers will be kept.')) return;
         form.inert = edit.disabled = true;
         const {error} = await client.rpc('release_organizer_call',{client:row.client_id});
         if (!box.isConnected) return;
@@ -160,7 +160,7 @@ export function organizerCalls(client:SupabaseClient, toast:(text:string,error?:
         body.replaceChildren();
         row.mine = false;
         updateHead();
-        toast('Organizer returned to the queue.');
+        toast('Editor closed.');
       };
       form.onsubmit = async event => {
         event.preventDefault();
@@ -186,12 +186,24 @@ export function organizerCalls(client:SupabaseClient, toast:(text:string,error?:
     }
     return box;
   }
-  async function load(){
+  async function load(manual=false){
+    const spinner=manual?new Promise<void>(resolve=>window.setTimeout(resolve,720)):null;
+    if(manual)refresh.setAttribute('aria-busy','true');
     const request=++generation;
     refresh.disabled=true;
     list.textContent='Loading organizers…';
-    const {data,error}=await client.rpc('organizer_calls');
+    const data:Call[]=[];
+    let error=false;
+    for(;;){
+      const page=await client.rpc('organizer_calls').range(data.length,data.length+499);
+      if(generation!==request)return;
+      if(page.error){error=true;break;}
+      data.push(...page.data);
+      if(page.data.length<500)break;
+    }
+    if(spinner)await spinner;
     if (generation!==request) return;
+    refresh.removeAttribute('aria-busy');
     refresh.disabled=false;
     if (error) {list.textContent='Unable to load organizers. Try Refresh.';return;}
     list.replaceChildren(...(data as Call[]).map(card),empty);
@@ -200,10 +212,10 @@ export function organizerCalls(client:SupabaseClient, toast:(text:string,error?:
   }
   refresh.onclick=()=>{
     if (list.querySelector('.dirty') && !confirm('Refresh and discard unsaved changes?')) return;
-    void load();
+    void load(true);
   };
   return {
-    open(){root.classList.remove('hidden');void load();},
+    open(){if(list.querySelector('form'))return;root.classList.remove('hidden');void load();},
     close(){generation++;root.classList.add('hidden');list.replaceChildren();search.value='';},
   };
 }

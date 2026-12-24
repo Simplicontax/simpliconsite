@@ -1,5 +1,6 @@
 import { previewDocument, closePreview } from './file-viewer';
 import { mountAssistant } from './assistant';
+import { createLeadDesk, showClientDetails } from './leads';
 import { organizerCalls } from './organizer-calls';
 import { staffLogins } from './staff-logins';
 import type { Provider, User } from '@supabase/supabase-js';
@@ -14,7 +15,8 @@ const accessNames = {admin:'Administrator',preparer:'Tax expert · Preparer',rev
 let calls:ReturnType<typeof organizerCalls>|undefined;
 type Role = 'client' | 'team' | 'admin';
 type TicketStatus = 'new' | 'open' | 'work_in_progress' | 'pending' | 'pending_for_review' | 'waiting_for_client' | 'completed' | 'waiting_on_client' | 'in_review' | 'ready_for_review' | 'complete';
-type WorkspaceView = 'tickets' | 'documents' | 'users' | 'intake' | 'logins';
+type WorkspaceView = 'tickets' | 'documents' | 'users' | 'intake' | 'logins' | 'leads' | 'calls';
+let leads:ReturnType<typeof createLeadDesk>|undefined;
 let loginAdmin:ReturnType<typeof staffLogins>|undefined;
 let waitingUser:User|undefined;
 let waitingPoll:number|undefined;
@@ -307,7 +309,7 @@ function finishBootstrap(showAuth=false):void {
   document.body.classList.remove('app-initializing');el<HTMLElement>('appBootstrap').classList.add('hidden');
   if(showAuth){
     stopWaiting();
-    loginAdmin?.stop();
+    loginAdmin?.stop();leads?.close();leads=undefined;
     document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach(dialog=>dialog.close());
     closeNotifications();
     el<HTMLDialogElement>('profileDialog').close();
@@ -502,11 +504,9 @@ async function enterAuthenticatedWorkspace(user:User):Promise<void> {
     currentProfile={id:row.id,email:row.email,fullName:row.full_name,phone:row.phone??'',jobTitle:row.job_title??'',staffRole:row.staff_role,role:row.role,active:row.active,frozenAt:row.frozen_at,removedAt:row.removed_at};
     loadReadNotifications();
     if(row.staff_role==='assistant'){
-      finishBootstrap();
-      el<HTMLElement>('authShell').classList.add('hidden');
-      el<HTMLElement>('portalApp').classList.add('hidden');
       calls??=organizerCalls(supabase,showToast);
-      calls.open();
+      tickets=[];profilesDirectory=[];selectedTicketId='';
+      showWorkspace();
       return;
     }
     calls?.close();
@@ -546,7 +546,9 @@ function showWorkspace():void {
   finishBootstrap();
   renderProfileIdentity();
   if(!tickets.some((ticket)=>ticket.id===selectedTicketId))selectedTicketId=tickets[0]?.id??'';
-  renderAssigneeOptions();renderUserDirectory();renderAll();switchView('tickets');
+  if(currentProfile.staffRole==='assistant'){switchView('leads');return;}
+  renderAssigneeOptions();renderUserDirectory();renderAll();
+  switchView(currentProfile.role==='admin' && location.hash==='#leads'&&!new URLSearchParams(location.search).has('ticket')?'leads':'tickets');
   if(currentProfile.role==='admin'&&supabase){
     loginAdmin??=staffLogins(supabase,showToast);
     loginAdmin.start();
@@ -692,6 +694,8 @@ function renderDetail():void {
     editor.dataset.ticket=selectedTicketId;
   }
   const ticket=selectedTicket();
+  const details=el<HTMLDialogElement>('clientDetailsDialog');
+  if(details.open && details.dataset.ticket!==ticket?.id)details.close();
   const canReviewBank=canViewBankDetails(ticket);
   el<HTMLButtonElement>('viewFilingBankDetails').classList.toggle('hidden',!canReviewBank);
   if(!canReviewBank)el<HTMLDialogElement>('filingBankDialog').close();
@@ -992,10 +996,19 @@ window.addEventListener('storage',event=>{
 });
 
 function switchView(view:WorkspaceView):void {
+  const assistant=currentProfile?.staffRole==='assistant';
+  const admin=currentProfile?.role==='admin';
+  if(!currentProfile || (assistant && view!=='leads'&&view!=='calls') || (view==='calls'&&!assistant) || (view==='leads'&&!assistant&&!admin))return;
+  if(!el('leadsView').classList.contains('hidden') && leads && !leads.leave())return;
+  if(view==='calls')calls?.open();
+  if(view==='leads' && supabase){
+    leads??=createLeadDesk(supabase,admin,showToast);
+    void leads.open();
+  }
   if((view==='users'||view==='logins')&&currentProfile?.role!=='admin'){showToast('Only the administrator can manage users.',true);return;}
   document.querySelectorAll<HTMLElement>('.workspace-view').forEach((panel)=>panel.classList.toggle('hidden',panel.id!==`${view}View`));
   document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((button)=>button.classList.toggle('active',button.dataset.view===view));
-  const heading=({tickets:'Tickets',documents:'Documents',users:'Users and access',logins:'Staff sign-ins',intake:'Getting started'})[view];
+  const heading=({tickets:'Tickets',documents:'Documents',users:'Users and access',logins:'Staff sign-ins',intake:'Getting started',calls:'Questionnaires',leads:'Leads'})[view];
   document.title=heading+' | Simplicon Tax';
   el<HTMLElement>('deskHeading').textContent=heading;
   if(view==='logins')void loginAdmin?.refresh();
@@ -1240,6 +1253,10 @@ async function updatePassword(event:SubmitEvent):Promise<void> {
 function wireEvents():void {
   el<HTMLDialogElement>('sessionOffline').oncancel=event=>event.preventDefault();
   document.querySelectorAll<HTMLButtonElement>('[data-dialog-close]').forEach((button)=>button.addEventListener('click',()=>button.closest<HTMLDialogElement>('dialog')?.close('cancel')));
+  el<HTMLButtonElement>('clientDetailsButton').onclick=()=>{
+    const ticket=selectedTicket();
+    if(ticket&&supabase&&currentProfile&&currentProfile.staffRole!=='assistant')void showClientDetails(supabase,ticket.id,ticket.number);
+  };
   el<HTMLButtonElement>('viewFilingBankDetails').addEventListener('click',()=>void viewFilingBankDetails());
   el<HTMLDialogElement>('filingBankDialog').addEventListener('close',()=>{
     for(const id of Object.keys(bankReviewFields))el<HTMLElement>(id).textContent='';
@@ -1269,7 +1286,7 @@ function wireEvents():void {
     }finally{setButtonLoading(button,false);}
   });
   const signOut=async(button:HTMLButtonElement)=>{setButtonLoading(button,true,'Signing out…');try{if(!supabase)throw new Error('The secure workspace is unavailable.');const userId=currentProfile?.id;const {error}=await supabase.auth.signOut(waitingUser||currentProfile?.role==='team'?{scope:'local'}:undefined);if(error)throw error;clearWorkspaceCache(userId);currentProfile=null;stopTicketReplySync();realtimeChannel?.unsubscribe();realtimeChannel=null;finishBootstrap(true);showToast('You have signed out securely.');}catch(error){showToast(error instanceof Error?error.message:'Unable to sign out.',true);}finally{setButtonLoading(button,false);}};
-  ['signOutButton','sidebarSignOutButton','callLogout','cancelLogin'].forEach((id)=>el<HTMLButtonElement>(id).addEventListener('click',()=>void signOut(el<HTMLButtonElement>(id))));
+  ['signOutButton','sidebarSignOutButton','cancelLogin'].forEach((id)=>el<HTMLButtonElement>(id).addEventListener('click',()=>void signOut(el<HTMLButtonElement>(id))));
   const accountMenuButton=el<HTMLButtonElement>('accountMenuButton');const accountMenu=el<HTMLElement>('accountMenu');accountMenuButton.addEventListener('click',(event)=>{event.stopPropagation();const hidden=accountMenu.classList.toggle('hidden');accountMenuButton.setAttribute('aria-expanded',String(!hidden));});accountMenu.addEventListener('click',(event)=>event.stopPropagation());document.addEventListener('click',closeAccountMenu);document.addEventListener('keydown',(event)=>{if(event.key==='Escape')closeAccountMenu();});
   document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((button)=>button.addEventListener('click',()=>button.dataset.view==='tickets'?chooseQueue('all'):switchView(button.dataset.view as WorkspaceView)));
   document.querySelectorAll<HTMLButtonElement>('[data-user-tab]').forEach((button)=>button.addEventListener('click',()=>{activeUserDirectoryTab=button.dataset.userTab as 'clients'|'team';renderUserDirectory();}));
