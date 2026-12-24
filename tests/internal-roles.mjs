@@ -4,8 +4,8 @@ import fs from 'node:fs';
 const db=new PGlite();const run=s=>db.exec(s);
 try{
 await run(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth; create schema storage;create publication supabase_realtime;
-create table auth.sessions(id uuid primary key,user_id uuid,user_agent text);
-create function auth.jwt() returns jsonb language sql stable as $$select jsonb_build_object('session_id',current_setting('app.uid',true))$$;
+create table auth.sessions(id uuid primary key,user_id uuid,user_agent text,ip inet default '192.0.2.10',not_after timestamptz);
+create function auth.jwt() returns jsonb language sql stable as $$select jsonb_build_object('session_id',current_setting('app.sid',true))$$;
 create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb, raw_app_meta_data jsonb);
 create function auth.uid() returns uuid language sql stable as $$select current_setting('app.uid',true)::uuid$$;
 create table storage.objects(name text, bucket_id text,metadata jsonb,owner_id text);
@@ -19,7 +19,7 @@ console.log('Migrated');
 
 const ids=Array.from({length:9},(_,i)=>"'00000000-0000-4000-8000-00000000000"+i+"'");
 const [admin,prep,review,assist,client,other,ticket]=ids;
-const act=async id=>run('reset role; set role authenticated; set app.uid='+id);
+const act=async (id,sid=id)=>run('reset role; set role authenticated; set app.uid='+id+'; set app.sid='+sid);
 const count=async (table,n)=>{const c=(await db.query('select count(*) as n from '+table)).rows[0].n;if(+c!==n)throw Error(table+' got '+c+' expected '+n)};
 const deny=async s=>{try{await run(s)}catch(e){console.log('denied',e.message);return}throw Error('Should fail: '+s)};
 for(const [i,name] of ['info','prep','review','assistant','client','second'].entries()){
@@ -52,6 +52,48 @@ await run(`insert into tickets(id,requester_id,subject,description,country,tax_y
 await act(admin);
 await count("workspace_access(true) a where a='admin'",1);
 await run(`select assign_tax_experts(${ticket},${prep},${review})`);
+const request=async (who,sid=who)=>{
+  await act(who,sid);
+  await count("workspace_access(false) a where a='approval_required'",1);
+  await run('select staff_check_in(); select staff_check_in()');
+  await count('portal_profiles',0);
+  await count('portal_tickets',0);
+  await count('organizer_calls()',0);
+  await deny("select * from admin_staff_logins()");
+  await deny("select manage_staff_login('revoke_all')");
+  await deny("select * from staff_logins");
+  await act(admin);
+  const rows=(await db.query("select request_id from admin_staff_logins() where state='pending'")).rows;
+  if(rows.length!==1)throw Error('Expected one pending request');
+  return "'"+rows[0].request_id+"'";
+};
+for(const member of [prep,review,assist,other]){
+  const req=await request(member);
+  await act(member);
+  await deny("select manage_staff_login('approve',"+req+")");
+  await deny(`select submit_for_review(${ticket})`);
+  await act(admin);
+  await run("select manage_staff_login('approve',"+req+",'Office PC')");
+  await deny("select manage_staff_login('approve',"+req+")");
+}
+await count("admin_staff_logins() where state='approved' and pc_name='Office PC'",4);
+await act(client);await deny('select * from admin_staff_logins()');
+await run(`reset role;insert into auth.sessions(id,user_id,user_agent) values(${ids[7]},${prep},'Desktop browser'),(${ids[8]},${prep},'Desktop browser')`);
+const second=await request(prep,ids[7]);
+await run("select manage_staff_login('reject',"+second+")");
+await act(prep,ids[7]);await run('select staff_check_in()');
+await count("workspace_access(false) a where a='rejected'",1);
+const third=await request(prep,ids[8]);
+await run("select manage_staff_login('approve',"+third+")");
+await act(prep,ids[8]);await count('portal_tickets',1);
+await run("reset role;update auth.sessions set not_after=now()-interval '1 minute' where id="+ids[8]);
+await act(prep,ids[8]);await count('portal_tickets',0);
+await act(admin);await count('admin_staff_logins() where request_id='+third,0);
+await run('reset role;update auth.sessions set not_after=null where id='+ids[8]);
+await act(admin);await run("select manage_staff_login('revoke',"+third+")");
+await act(prep,ids[8]);await count('portal_tickets',0);
+await count("workspace_access(false) a where a='revoked'",1);
+await act(prep);await count('portal_tickets',1);
 const checkBank=async allowed=>{
   await run('reset role;set role service_role');
   for(const who of [admin,prep,review,assist,client,other]){
@@ -94,6 +136,10 @@ insert into ticket_documents(ticket_id,uploaded_by,storage_path,file_name,mime_t
  values(${ticket},${prep},${ticket}||'/file.pdf','file.pdf','application/pdf',100,'Tax Draft');`);
 await count('ticket_comments where review_only',3);
 await count('storage.objects',0);
+await act(prep,ids[8]);
+for(const t of ['portal_comments','portal_documents','ticket_documents','ticket_comments','tickets','notification_reads'])await count(t,0);
+await deny(`insert into ticket_comments(ticket_id,author_id,body) values(${ticket},${prep},'blocked')`);
+await deny(`insert into storage.objects(bucket_id,name,owner_id) values('ticket-documents',${ticket}||'/blocked.pdf',${prep})`);
 await act(other);await count('portal_tickets',0);await deny(`select assign_tax_experts(${ticket},${prep},${other})`);
 await act(review);
 await count("portal_tickets where submitted_for_review_at is not null and status='open'",1);
@@ -177,6 +223,57 @@ await run(edit(prep,'prep@simplicontax.com','changed@simplicontax.com','Updated 
 await run(`reset role; update auth.users set email='changed@simplicontax.com' where id=${prep}`);
 await act(prep);
 await count("portal_profiles where full_name='Updated preparer' and email='changed@simplicontax.com' and staff_role='preparer'",1);
+const openCall = `select open_organizer_for_call(${client}) as answers`;
+const saveCall = (patch,original={}) => `select save_organizer_answers(${client},'${JSON.stringify(patch)}','${JSON.stringify(original)}')`;
+for(const who of [prep,review,admin,client]){
+  await act(who);
+  await deny(openCall);
+  await deny(saveCall({state_refund:true}));
+}
+await run(`reset role; update profiles set role='team',staff_role='assistant' where id=${other}`);
+await act(other);await count("workspace_access(false) a where a='revoked'",1);
+await run(`reset role; delete from auth.sessions where id=${other}; insert into auth.sessions(id,user_id,user_agent) values(${other},${other},'Desktop browser')`);
+const fresh=await request(other);
+await run("select manage_staff_login('approve',"+fresh+")");
+await act(other);
+await count('organizer_calls()',0);
+await deny(openCall);
+await deny(saveCall({employment:true},{employment:false}));
+await deny(`select fill_organizer_gaps(${client},'{"unemployment":true}')`);
+await act(assist);
+await count('organizer_calls() where mine',1);
+await deny(saveCall({bank_method:true}));
+await deny(saveCall({occupation:'new job'}));
+await deny(saveCall({state_refund:'yes'}));
+await run(saveCall({employment:true,state_refund:false},{employment:false}));
+await deny(saveCall({employment:false},{employment:false}));
+const answers=(await db.query(openCall)).rows[0].answers;
+if(JSON.stringify(Object.keys(answers).sort())!=='["employment","state_refund"]'||answers.employment!==true||answers.state_refund!==false)throw Error('Unexpected organizer response');
+await act(client);
+await run(`select save_tax_filing_answers(${client},1,'{"property":true}',false)`);
+await act(assist);
+await deny(saveCall({property:false}));
+await run(saveCall({rental:false}));
+await run(`select release_organizer_call(${client})`);
+await deny(saveCall({foreign_activity:true}));
+await act(other);
+await run(openCall);
+await run(`select save_organizer_answers(${client},(select jsonb_object_agg(k,false) from unnest(filing_keys(1)||filing_keys(2)) k where k not in ('employment','state_refund','rental','property')),'{}')`);
+await count('organizer_calls() where mine and cardinality(missing)=0',1);
+await act(client);
+await count("tax_filing_questionnaires where level_one_answers->>'property'='true' and level_two_completed_at is not null and level_one_completed_at is not null and submitted_at is null",1);
+await run(`reset role; update tax_filing_questionnaires set submitted_at=now() where client_id=${client}`);
+await count(`organizer_call_log where assistant_id=${assist} and fields @> array['employment','state_refund']`,1);
+await act(other);
+await count('organizer_calls()',0);
+await deny(openCall);
+await deny(saveCall({rental:true},{rental:false}));
+await act(admin);await run("select manage_staff_login('revoke_all')");
+await count('admin_staff_logins()',0);
+for(const member of [prep,review,assist,other]){
+  await act(member);await count("workspace_access(false) a where a='revoked'",1);
+  await count('portal_profiles',0);await count('portal_tickets',0);
+}
 console.log('PASS');
 } finally {
   await db.close();

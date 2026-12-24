@@ -1,0 +1,705 @@
+{
+  "1040": {
+    "examples": [
+      "1040",
+      "form 1040",
+      "us individual income tax return",
+      "what is a 1040 form",
+      "1040 return"
+    ],
+    "answer": "Form 1040 is the annual US individual income tax return. Our tax experts can help determine which return and schedules apply to your situation.",
+    "link": [
+      "About Form 1040",
+      "https://www.irs.gov/forms-pubs/about-form-1040"
+    ]
+  },
+  "1099": {
+    "examples": [
+      "1099",
+      "1099-nec",
+      "1099-int",
+      "1099-div",
+      "1099-g",
+      "form 1099",
+      "what is a 1099 nec",
+      "freelance income",
+      "unemployment",
+      "interest income",
+      "dividends",
+      "1099 forms",
+      "What is a state tax refund?"
+    ],
+    "answer": "US 1099 forms report different payments. For example, 1099-NEC covers nonemployee compensation, 1099-INT covers interest and 1099-DIV covers dividends. A 1099-G can show unemployment benefits or a state income tax refund.",
+    "link": [
+      "IRS document guide",
+      "https://www.irs.gov/filing/gather-your-documents"
+    ]
+  },
+  "services": {
+    "examples": [
+      "services",
+      "offer",
+      "what services do you provide",
+      "what can you help with here",
+      "individual filing",
+      "do you handle personal returns",
+      "countries",
+      "uk",
+      "canada",
+      "international services",
+      "tax planning",
+      "What does Simplicon Tax do",
+      "What services are available",
+      "Do you do returns?",
+      "Can you help filing my taxes?"
+    ],
+    "answer": "We help with individual and business returns, cross-border filing, ITIN applications, amendments, notices and tax planning. Our services page covers the US, India, UK and Canada.",
+    "link": [
+      "Explore services",
+      "/services"
+    ]
+  },
+  "usa": {
+    "examples": [
+      "us filing",
+      "usa",
+      "united states",
+      "american filing",
+      "file us taxes",
+      "us tax filing services",
+      "federal and state returns",
+      "Can Simplicon prepare US tax returns online?",
+      "Do you support federal and state tax returns?",
+      "state returns",
+      "filing online",
+      "federal filing"
+    ],
+    "answer": "We prepare US federal returns and can help with state and local filings. You can work remotely and share your documents through the portal.",
+    "link": [
+      "US filing services",
+      "/us-tax-filing"
+    ]
+  },
+  "india": {
+    "examples": [
+      "india",
+      "indian filing",
+      "file taxes in india",
+      "india tax filing services",
+      "itr",
+      "nri",
+      "Can Simplicon file an Indian income tax return online?",
+      "Do you support NRI income tax returns?",
+      "Do you prepare returns for NRIs?",
+      "NRIs"
+    ],
+    "answer": "We support online Indian income tax filing for individuals, NRIs and businesses. Use the portal to share records. We can confirm which return applies.",
+    "link": [
+      "India filing services",
+      "/india-tax-filing"
+    ]
+  },
+  "business": {
+    "examples": [
+      "business",
+      "corporate",
+      "company return",
+      "business taxes",
+      "llc",
+      "partnership",
+      "corporation",
+      "business filing"
+    ],
+    "answer": "We prepare business tax returns. Tell us what kind of business you run and where it operates so we can confirm what’s included and how much it will cost.",
+    "link": [
+      "Business filing",
+      "/services#business"
+    ]
+  },
+  "pricing": {
+    "examples": [
+      "pricing",
+      "prices",
+      "fees",
+      "fee",
+      "price",
+      "cost",
+      "costs",
+      "charge",
+      "charges",
+      "how much is filing",
+      "how much do you charge",
+      "how much does it cost to file",
+      "pricing plans",
+      "quote",
+      "How are listed fees determined?",
+      "What can add to the base price?",
+      "confirmed total",
+      "confirm fees",
+      "How much does filing cost?",
+      "When will I receive a confirmed total?"
+    ],
+    "answer": "We list our fees by filing type and form on the Pricing page. Extra states, schedules, businesses or rental properties can change the total. We confirm your fee once we’ve reviewed what your filing involves.",
+    "link": [
+      "View pricing",
+      "/pricing"
+    ]
+  },
+  "discount": {
+    "examples": [
+      "discount",
+      "I need discounts",
+      "discount on filing price",
+      "do you offer student discounts",
+      "returning client discount",
+      "can you reduce your filing fees",
+      "lower the price",
+      "any coupons",
+      "is there a promo code",
+      "any special offers",
+      "can you do a better price",
+      "too expensive",
+      "I cannot afford the filing fee",
+      "is the price negotiable",
+      "can you give me a better deal",
+      "is there a cheaper option",
+      "waive the fee",
+      "is there a way to bring the cost down",
+      "can you match a lower quote"
+    ],
+    "answer": "Our team can check whether a discount is available for your filing. I can’t confirm a reduced fee here.",
+    "link": [
+      "Ask about a filing discount",
+      "/contact#discount"
+    ]
+  },
+  "contact": {
+    "examples": [
+      "can I talk to a person",
+      "an I talk to a person",
+      "speak to a real person",
+      "connect me with a human",
+      "contact",
+      "talk to a human",
+      "expert",
+      "specialist",
+      "support",
+      "call",
+      "phone number",
+      "email address",
+      "reach the team",
+      "book an appointment",
+      "speak to someone",
+      "customer service",
+      "tax assistant",
+      "talk to an advisor",
+      "business hours",
+      "opening hours",
+      "hours",
+      "office location",
+      "How can I get in touch?",
+      "talk to the tax team"
+    ],
+    "answer": "You can reach us through the Contact page. If you already have a ticket, open Activity in the portal to send a private message about your return. This chat won’t be forwarded.",
+    "link": [
+      "Contact us",
+      "/contact"
+    ]
+  },
+  "resources": {
+    "examples": [
+      "resources",
+      "guides",
+      "articles",
+      "learning",
+      "read more",
+      "faqs",
+      "blog"
+    ],
+    "answer": "Visit Resources for general tax information and guides. For advice about your filing, contact us.",
+    "link": [
+      "Browse resources",
+      "/resources"
+    ]
+  },
+  "calculator": {
+    "examples": [
+      "calculator",
+      "find the calculator",
+      "where is the tax calculator",
+      "estimator",
+      "where is your estimation tool",
+      "use calculator",
+      "estimation tool"
+    ],
+    "answer": "Our homepage calculator estimates US federal tax and refunds. You can try it without signing up. Enter figures in the calculator, never in this chat.",
+    "link": [
+      "Open calculator",
+      "/#tax-calculator"
+    ]
+  },
+  "refund": {
+    "examples": [
+      "refund",
+      "refund status",
+      "track refund",
+      "check my refund",
+      "where is my refund",
+      "track my refund status",
+      "refund tracker",
+      "when will my refund arrive",
+      "check status of federal refund",
+      "How long does it take to get a refund?"
+    ],
+    "answer": "Open Refund Status and choose the relevant agency. Enter any required details only on the agency’s official page. I can’t see your refund or payment date.",
+    "link": [
+      "Check refund status",
+      "/refund-status"
+    ]
+  },
+  "start": {
+    "examples": [
+      "start",
+      "signup",
+      "register",
+      "new client",
+      "create account",
+      "start filing",
+      "how do I file taxes",
+      "how do I begin my tax filing",
+      "how do i get started",
+      "start my return",
+      "start the tax organizer",
+      "new account",
+      "begin filing",
+      "registration",
+      "sign up for portal",
+      "how can i file my taxes?"
+    ],
+    "answer": "Choose Sign up and complete the five short Tax Organizer screens. Select Proceed, then check your email for a one-time login code if you’re a new client. Already registered? Use Sign in.",
+    "link": [
+      "Start the organizer",
+      "/portal?mode=signup"
+    ]
+  },
+  "login": {
+    "examples": [
+      "login",
+      "portal",
+      "secure portal",
+      "access account",
+      "sign in to portal",
+      "open my workspace",
+      "one time code",
+      "login code",
+      "where do i enter my code"
+    ],
+    "answer": "Go to Sign in and use the email linked to your account. If you just completed the organizer, use the one-time code from your email on the code screen. Never paste it here.",
+    "link": [
+      "Open portal",
+      "/portal"
+    ]
+  },
+  "password": {
+    "examples": [
+      "forgot password",
+      "reset password",
+      "change password",
+      "lost password",
+      "locked out",
+      "forgot my login",
+      "recover my account",
+      "password reset link",
+      "i did not receive my code",
+      "missing code",
+      "code expired",
+      "resend code"
+    ],
+    "answer": "On the sign-in screen, enter your email and choose Forgot password? On the code screen, choose Email me a new sign-in link. Check spam if the email hasn’t arrived.",
+    "link": [
+      "Go to sign in",
+      "/portal"
+    ]
+  },
+  "organizer": {
+    "examples": [
+      "organizer",
+      "questionnaire",
+      "what is the tax organizer",
+      "questionnaire steps",
+      "how does the questionnaire work",
+      "filing levels",
+      "overview",
+      "proceed button",
+      "Tell me about the questionnaire"
+    ],
+    "answer": "The organizer collects basic personal and contact details first. After sign-in, answer the Overview and Other items questions, choose when to provide bank details, then review Documents and submit to create a ticket."
+  },
+  "resume": {
+    "examples": [
+      "resume",
+      "continue later",
+      "save progress",
+      "finish later",
+      "save my questionnaire",
+      "resume my organizer",
+      "where is my draft",
+      "saved drafts",
+      "unfinished questionnaire",
+      "continue questionnaire"
+    ],
+    "answer": "After sign-in, questionnaire progress is saved as you go. Return to your workspace and look for your draft in Tickets or use Resume Tax Questionnaire when available. Submission creates your ticket."
+  },
+  "bank": {
+    "examples": [
+      "bank",
+      "bank details",
+      "provide later",
+      "skip bank details",
+      "provide bank details later",
+      "can i skip bank information",
+      "bank account",
+      "defer banking",
+      "routing number",
+      "banking information"
+    ],
+    "answer": "At Level 3, choose Provide later and continue to Documents. Enter account details only in the secure bank form. Keep them out of chat and ticket comments."
+  },
+  "upload": {
+    "examples": [
+      "upload",
+      "upload my files",
+      "upload documents",
+      "Can I send you my tax forms?",
+      "upload files",
+      "how do i send my w2",
+      "attach a file",
+      "share documents",
+      "add a document",
+      "submit documents",
+      "upload a pdf",
+      "supported files",
+      "excel upload",
+      "file types"
+    ],
+    "answer": "Open your ticket and choose browse in the upload area, or drop a file there. PDFs, Office documents, spreadsheets and images are supported. If you’re still in the questionnaire, review the Documents checklist and submit it to create a ticket first."
+  },
+  "view": {
+    "examples": [
+      "view files",
+      "find documents",
+      "locate my documents",
+      "open files",
+      "download files",
+      "view documents",
+      "search documents",
+      "where are my uploads",
+      "document center",
+      "see my files"
+    ],
+    "answer": "Open Documents in the workspace to search by file or ticket. To see just one request’s files, open that ticket and choose Documents. Available actions depend on your access."
+  },
+  "tickets": {
+    "examples": [
+      "ticket",
+      "tickets",
+      "new ticket",
+      "message my preparer",
+      "reply",
+      "comment",
+      "send a message",
+      "activity",
+      "ticket status",
+      "check my return status",
+      "request status",
+      "track filing progress",
+      "how to submit a ticket"
+    ],
+    "answer": "Open Tickets, choose the request and check its status. Use Activity to read updates or type a message and select Send. Clients can use New ticket for a separate request."
+  },
+  "notifications": {
+    "examples": [
+      "notification",
+      "notifications",
+      "bell",
+      "alerts",
+      "unread",
+      "new updates",
+      "read notification"
+    ],
+    "answer": "Select the bell in the workspace header to see updates. Choose a notification to open the related item. Click outside the list to close it."
+  },
+  "documents": {
+    "examples": [
+      "documents",
+      "what documents do i need",
+      "documents needed",
+      "what do i gather",
+      "document checklist",
+      "paperwork",
+      "which forms do i need",
+      "what to bring",
+      "filing checklist",
+      "prepare documents",
+      "forms required",
+      "What documents do I need to upload?",
+      "what files are needed",
+      "which documents to upload"
+    ],
+    "answer": "For a US return, gather income records such as W-2s and 1099s, plus relevant expense records. Your questionnaire’s Documents step lists requests based on your answers.",
+    "link": [
+      "IRS document checklist",
+      "https://www.irs.gov/filing/gather-your-documents"
+    ]
+  },
+  "w2": {
+    "examples": [
+      "w2",
+      "what is a w-2 form",
+      "wage statement",
+      "wages",
+      "employment income",
+      "employee form",
+      "employer w2"
+    ],
+    "answer": "A W-2 is a US wage statement from an employer. It shows wages paid and taxes withheld. If you’re missing one, check with your employer.",
+    "link": [
+      "IRS document guide",
+      "https://www.irs.gov/filing/gather-your-documents"
+    ]
+  },
+  "itin": {
+    "examples": [
+      "itin",
+      "what is an itin",
+      "individual taxpayer identification number",
+      "itin application",
+      "apply for itin",
+      "itin services",
+      "itin meaning",
+      "Do you provide ITIN application support?",
+      "itin renewal"
+    ],
+    "answer": "ITIN stands for Individual Taxpayer Identification Number. The IRS issues it to people who need a US federal taxpayer ID and aren’t eligible for a Social Security number. We can help you apply for an ITIN.",
+    "link": [
+      "ITIN services",
+      "/services#itin"
+    ]
+  },
+  "gains": {
+    "examples": [
+      "capital gains",
+      "gain",
+      "capital gain meaning",
+      "capital losses",
+      "capital gains definition",
+      "investment gains",
+      "what are capital gains"
+    ],
+    "answer": "A capital gain generally means you sold a capital asset for more than its adjusted basis. That basis usually starts with its cost and can change over time. Our specialists can review a particular sale.",
+    "link": [
+      "IRS capital gains guide",
+      "https://www.irs.gov/taxtopics/tc409"
+    ]
+  },
+  "amended": {
+    "examples": [
+      "amended returns",
+      "amendment",
+      "amend",
+      "correct a filed return",
+      "fix a mistake",
+      "amended return meaning"
+    ],
+    "answer": "An amended return corrects information on a return that’s already been filed. We can review the original filing and the change with you.",
+    "link": [
+      "Amended returns",
+      "/services#amended"
+    ]
+  },
+  "notices": {
+    "examples": [
+      "notice",
+      "letter from irs",
+      "received a notice",
+      "notices",
+      "irs letters",
+      "representation",
+      "I have a question about a tax notice"
+    ],
+    "answer": "Keep the full notice and check the response date. Contact our team promptly and use your secure ticket to share a copy. Don’t paste the notice here.",
+    "link": [
+      "Notice support",
+      "/services#notices"
+    ]
+  },
+  "included": {
+    "examples": [
+      "Does the fee include portal access?",
+      "portal access included",
+      "what is included in the fee",
+      "what is included in the price",
+      "does portal access cost extra",
+      "portal fee"
+    ],
+    "answer": "Portal access is included. Your request, document exchange, activity history and finalized documents are part of the service.",
+    "link": [
+      "View pricing",
+      "/pricing"
+    ]
+  },
+  "international": {
+    "examples": [
+      "Can you help US taxpayers living abroad?",
+      "filing from abroad",
+      "foreign income",
+      "expat",
+      "expats",
+      "cross border filing",
+      "overseas filing",
+      "foreign reporting",
+      "fbar",
+      "fatca"
+    ],
+    "answer": "We help with cross-border filing and support US taxpayers living abroad. Our specialists can review questions about foreign income, accounts and reporting obligations.",
+    "link": [
+      "Cross-border services",
+      "/services#cross-border"
+    ]
+  },
+  "property": {
+    "examples": [
+      "Can you help with capital gains and property income?",
+      "rental property",
+      "property income",
+      "real estate",
+      "rental income",
+      "property sale",
+      "sell property"
+    ],
+    "answer": "We can review rental income and property transactions. Collect the relevant statements and transaction records, then share them in your secure portal.",
+    "link": [
+      "Explore services",
+      "/services"
+    ]
+  },
+  "indiaDocuments": {
+    "examples": [
+      "What documents are commonly needed for an Indian ITR?",
+      "documents needed for india",
+      "india tax documents",
+      "indian filing checklist",
+      "PAN",
+      "form 16",
+      "form 26as",
+      "ais",
+      "ITR documents",
+      "What documents are needed for my Indian return?",
+      "What documents do I need to file in India?"
+    ],
+    "answer": "For an Indian return, we may ask for Form 16, AIS or Form 26AS, and relevant interest, investment or property statements. Use the portal to share them.",
+    "link": [
+      "India filing services",
+      "/india-tax-filing"
+    ]
+  },
+  "payment": {
+    "examples": [
+      "pay taxes",
+      "pay federal taxes",
+      "make a payment",
+      "irs direct pay",
+      "online payments",
+      "how do i pay the irs"
+    ],
+    "answer": "Open Resources and choose Pay federal taxes to visit IRS Direct Pay. We can’t take payments or determine what you owe in this chat.",
+    "link": [
+      "Open resources",
+      "/resources"
+    ]
+  },
+  "records": {
+    "examples": [
+      "get tax records",
+      "transcript",
+      "irs transcripts",
+      "request a transcript",
+      "tax records online",
+      "irs assistance center",
+      "find IRS assistance"
+    ],
+    "answer": "On Resources, choose Get tax records for the IRS transcript service. Choose Find IRS assistance to locate a taxpayer assistance center.",
+    "link": [
+      "Open resources",
+      "/resources"
+    ]
+  },
+  "fields": {
+    "examples": [
+      "visa status field",
+      "occupation field",
+      "occupation not listed",
+      "other visa",
+      "visa missing",
+      "my job is not listed",
+      "occupation dropdown",
+      "other occupation",
+      "visa dropdown"
+    ],
+    "answer": "Visa status is the category shown in your immigration records. For an unlisted option, choose Other visa or status and type it in. For occupation, select Other to type your job. Ask us if you’re unsure which option applies."
+  },
+  "about": {
+    "examples": [
+      "who is simplicon",
+      "about us",
+      "who are you",
+      "what is simplicon",
+      "company background",
+      "about simplicon tax",
+      "who is simplicon tax"
+    ],
+    "answer": "We help individuals and businesses organize documents and prepare tax returns online. You can work with our tax specialists through the portal.",
+    "link": [
+      "About us",
+      "/about"
+    ]
+  },
+  "broker": {
+    "examples": [
+      "1099 b",
+      "1099b",
+      "what is a 1099-b form",
+      "broker statement",
+      "brokerage form"
+    ],
+    "answer": "Form 1099-B reports certain broker or barter exchange transactions, such as sales of shares. We can review your statements to determine how to report a sale.",
+    "link": [
+      "IRS guide to 1099-B",
+      "https://www.irs.gov/forms-pubs/about-form-1099-b"
+    ]
+  },
+  "nonresident": {
+    "examples": [
+      "1040-nr",
+      "1040nr",
+      "what is form 1040 nr",
+      "us nonresident income tax form",
+      "nonresident alien return"
+    ],
+    "answer": "Form 1040-NR is the US income tax return for nonresident aliens. Contact our tax experts to determine your tax residency and which form applies.",
+    "link": [
+      "IRS guide to 1040-NR",
+      "https://www.irs.gov/forms-pubs/about-form-1040-nr"
+    ]
+  },
+  "ssn": {
+    "examples": [
+      "ssn",
+      "social security number",
+      "what is an ssn",
+      "ssn meaning",
+      "social security card"
+    ],
+    "answer": "SSN stands for Social Security number. Keep it private and enter it only in the designated secure organizer field. If you’re unsure whether to use an SSN or ITIN, ask our team."
+  }
+}

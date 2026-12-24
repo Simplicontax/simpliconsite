@@ -137,8 +137,8 @@ Deno.serve(async (req: Request) => {
     try {
       // GoDaddy accepts an UNSEEN search but crashes the Edge worker on SINCE/date searches.
       // Imported replies are marked as seen, so unread UIDs are the reliable sync cursor.
-      const unreadUids = await client.search({ seen: false, subject: 'ST-', to: imapUser }, { uid: true });
-      const candidateUids = unreadUids.slice(0, 25);
+      const unreadUids = await client.search({ seen: false, subject: 'ST-', to: imapUser, not: { from: imapUser } }, { uid: true });
+      const candidateUids = (unreadUids || []).slice(0, 25);
       if (candidateUids.length) {
       for (const uid of candidateUids) {
         const message=await client.fetchOne(String(uid),{uid:true,envelope:true,source:true},{uid:true});
@@ -149,6 +149,7 @@ Deno.serve(async (req: Request) => {
         const subject = envelope.subject ?? '';
         const ticketNumber = subject.match(/\b[A-Z]{2,}-\d+\b/i)?.[0];
         const sender = envelope.from?.[0]?.address?.toLowerCase();
+        if (sender===imapUser) { skipped.notParticipant += 1; continue; }
         if (!ticketNumber || !sender || !message.source) { skipped.missingMetadata += 1; continue; }
         
         const [{ data: ticket, error: ticketError }, { data: profile, error: profileError }] = await Promise.all([

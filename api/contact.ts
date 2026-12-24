@@ -1,6 +1,9 @@
 import nodemailer from 'nodemailer';
 import process from 'node:process';
 
+// All website forms, including callback and discount requests, share this inbox.
+const contactTo = 'support@simplicontax.com';
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'content-type',
@@ -46,10 +49,10 @@ export default {
 
       const smtpHost = process.env.SMTP_HOST ?? 'smtpout.secureserver.net';
       const smtpPort = Number(process.env.SMTP_PORT ?? '465');
-      const smtpUser = process.env.SMTP_USER ?? 'info@simplicontax.com';
-      const smtpPass = process.env.SMTP_PASS;
-      const smtpFrom = process.env.SMTP_FROM ?? 'info@simplicontax.com';
-      const contactTo = process.env.CONTACT_TO ?? 'info@simplicontax.com';
+      const supportPass = process.env.SUPPORT_SMTP_PASS;
+      const smtpUser = supportPass ? contactTo : process.env.SMTP_USER ?? 'info@simplicontax.com';
+      const smtpPass = supportPass || process.env.SMTP_PASS;
+      const smtpFrom = supportPass ? contactTo : process.env.SMTP_FROM ?? smtpUser;
       if (!smtpPass) {
         return Response.json({ error: 'Email service is not configured.' }, { status: 503, headers: corsHeaders });
       }
@@ -58,6 +61,7 @@ export default {
         host: smtpHost,
         port: smtpPort,
         secure: smtpPort === 465,
+        requireTLS: smtpPort !== 465,
         auth: { user: smtpUser, pass: smtpPass },
       });
 

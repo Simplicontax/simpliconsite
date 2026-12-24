@@ -1,16 +1,24 @@
 import { previewDocument, closePreview } from './file-viewer';
+import { mountAssistant } from './assistant';
 import { organizerCalls } from './organizer-calls';
+import { staffLogins } from './staff-logins';
 import type { Provider, User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from './supabase';
 import { wireOrganizer } from './organizer';
 import { wireTaxQuestionnaire } from './tax-questionnaire';
+
+mountAssistant();
 
 type StaffRole = 'preparer'|'reviewer'|'assistant';
 const accessNames = {admin:'Administrator',preparer:'Tax expert · Preparer',reviewer:'Tax expert · Reviewer',assistant:'Tax assistant',client:'Client',team:'Team member'};
 let calls:ReturnType<typeof organizerCalls>|undefined;
 type Role = 'client' | 'team' | 'admin';
 type TicketStatus = 'new' | 'open' | 'work_in_progress' | 'pending' | 'pending_for_review' | 'waiting_for_client' | 'completed' | 'waiting_on_client' | 'in_review' | 'ready_for_review' | 'complete';
-type WorkspaceView = 'tickets' | 'documents' | 'users' | 'intake';
+type WorkspaceView = 'tickets' | 'documents' | 'users' | 'intake' | 'logins';
+let loginAdmin:ReturnType<typeof staffLogins>|undefined;
+let waitingUser:User|undefined;
+let waitingPoll:number|undefined;
+let recoveryUser:string|undefined;
 type Profile = { id:string; email:string; fullName:string; phone:string; jobTitle:string; staffRole:StaffRole|null; role:Role; active:boolean; frozenAt?:string|null; removedAt?:string|null };
 type Activity = {viaEmail?:boolean; id:string; authorId:string; author:string; authorInitials:string; text:string; time:string; createdAt:string; system:boolean };
 type TicketDocument = { id:string; name:string; size:string; type:string; uploadedBy:string; uploadedById:string; createdAt?:string; storagePath?:string };
@@ -45,6 +53,7 @@ type AuthMode = 'signin' | 'signup' | 'code';
 let authMode: AuthMode = 'signin';
 let intakeStep = 1;
 let workspaceEntryInFlight = false;
+let signInGeneration = 0;
 let accessCheckInFlight = false;
 let taxQuestionnaire: ReturnType<typeof wireTaxQuestionnaire> | undefined;
 const readNotificationIds = new Set<string>();
@@ -109,7 +118,28 @@ function mobileDevice():boolean {
     ||(nav.maxTouchPoints>1&&(/Macintosh/i.test(nav.userAgent)||Math.min(screen.width,screen.height)<=600));
 }
 
-async function denyDevice(userId:string):Promise<void> {
+function stopWaiting():void {
+  window.clearInterval(waitingPoll);
+  waitingPoll=undefined;
+  waitingUser=undefined;
+  el<HTMLElement>('loginWaiting').classList.add('hidden');
+}
+
+function waitForAdmin(user:User,reference:string):void {
+  finishBootstrap();
+  el<HTMLElement>('authShell').classList.add('hidden');
+  el<HTMLElement>('portalApp').classList.add('hidden');
+  el<HTMLInputElement>('authPassword').value='';
+  el<HTMLElement>('loginWaiting').classList.remove('hidden');
+  el<HTMLElement>('waitingStatus').textContent='Your request was sent. Keep this page open and the workspace will open automatically once approved.';
+  el<HTMLElement>('waitingRef').textContent=reference;
+  waitingUser=user;
+  waitingPoll??=window.setInterval(()=>{
+    if(waitingUser)void enterAuthenticatedWorkspace(waitingUser);
+  },4000);
+}
+
+async function denyDevice(userId:string,message='This account requires a desktop or laptop. Please sign in there to continue.'):Promise<void> {
   clearWorkspaceCache(userId);
   currentProfile=null;
   stopTicketReplySync();
@@ -118,31 +148,66 @@ async function denyDevice(userId:string):Promise<void> {
   document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach(dialog=>dialog.close());
   finishBootstrap(true);
   setAuthMode('signin');
-  el<HTMLElement>('organizerSignInStatus').textContent='This account requires a desktop or laptop. Please sign in there to continue.';
+  el<HTMLElement>('organizerSignInStatus').textContent=message;
   await supabase?.auth.signOut({scope:'local'});
 }
 
-async function checkWorkspaceAccess(user:User):Promise<Role|null>{
+async function checkWorkspaceAccess(user:User,generation:number):Promise<Role|null>{
   if(!supabase)return null;
   const mobile=mobileDevice();
   const {data,error}=await supabase.rpc('workspace_access',{mobile});
+  if(generation!==signInGeneration)return null;
   if(error)throw new Error('Unable to verify workspace access. Please try again.');
   if(data==='desktop_required'||(mobile&&data==='team')){
     await denyDevice(user.id);
     return null;
   }
-  if(data!=='team'&&data!=='admin'&&data!=='client'){
+  if(data==='approval_required'||data==='team'){
+    const check=await supabase.rpc('staff_check_in');
+    if(generation!==signInGeneration)return null;
+    if(check.error||!check.data)throw new Error('Unable to verify sign-in approval. Please try again.');
+    if(check.data.access==='approval_required'){
+      waitForAdmin(user,check.data.reference);
+      return null;
+    }
+    if(check.data.access==='team'){
+      stopWaiting();
+      return 'team';
+    }
+    await denyDevice(user.id,'This sign-in is no longer available. Please sign in again.');
+    return null;
+  }
+  if(data==='rejected'||data==='revoked'){
+    await denyDevice(user.id,data==='rejected'?'An admin declined this sign-in. Contact your administrator.':'An admin ended this session. Sign in again to request access.');
+    return null;
+  }
+  if(data!=='admin'&&data!=='client'){
     clearWorkspaceCache(user.id);
     finishBootstrap(true);
     await supabase.auth.signOut({scope:'local'});
     showToast('This account is unavailable. Contact the administrator.',true);
     return null;
   }
+  stopWaiting();
   return data;
 }
 
 async function verifyCurrentAccess():Promise<void> {
   if(!supabase||!currentProfile||accessCheckInFlight)return;accessCheckInFlight=true;
+  const owner=currentProfile;
+  if(owner.role==='team'){
+    try{
+      const {data,error,status}=await supabase.rpc('staff_check_in').abortSignal(AbortSignal.timeout(9000));
+      if(owner!==currentProfile)return;
+      const offline=el<HTMLDialogElement>('sessionOffline');
+      if((error||!data)&&status!==401&&status!==403){
+        if(!offline.open)offline.showModal();
+      }else if(data?.access!=='team'){
+        await denyDevice(owner.id,'Your session has ended. Sign in again to request access.');
+      }else offline.close();
+    }finally{accessCheckInFlight=false;}
+    return;
+  }
   try{const {data,error}=await supabase.from('profiles').select('active,removed_at,role,staff_role').eq('id',currentProfile.id).single();if(error||!currentProfile)return;if(data.role!==currentProfile.role||data.staff_role!==currentProfile.staffRole){location.reload();return;}if(!data.active||data.removed_at){clearWorkspaceCache(currentProfile.id);await supabase.auth.signOut({scope:'local'});currentProfile=null;finishBootstrap(true);showToast('Your workspace access has been disabled. Contact the administrator.',true);}}
   finally{accessCheckInFlight=false;}
 }
@@ -241,6 +306,9 @@ function setButtonLoading(button:HTMLButtonElement,busy:boolean,label='Working�
 function finishBootstrap(showAuth=false):void {
   document.body.classList.remove('app-initializing');el<HTMLElement>('appBootstrap').classList.add('hidden');
   if(showAuth){
+    stopWaiting();
+    loginAdmin?.stop();
+    document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach(dialog=>dialog.close());
     closeNotifications();
     el<HTMLDialogElement>('profileDialog').close();
     el<HTMLFormElement>('profileForm').reset();
@@ -412,11 +480,19 @@ async function authenticateWithProvider(provider:Provider,button:HTMLButtonEleme
 
 async function enterAuthenticatedWorkspace(user:User):Promise<void> {
   if(!supabase||workspaceEntryInFlight)return;workspaceEntryInFlight=true;
+  const generation=signInGeneration;
   try{
-    const role=await checkWorkspaceAccess(user);
-    if(!role)return;
+    const role=await checkWorkspaceAccess(user,generation);
+    if(!role||generation!==signInGeneration)return;
+    if(recoveryUser===user.id){
+      recoveryUser=undefined;
+      finishBootstrap(true);
+      el<HTMLDialogElement>('resetPasswordDialog').showModal();
+      return;
+    }
     if(role==='client'&&!hasOrganizerSignup(user)&&!currentProfile&&restoreWorkspaceCache(user))showWorkspace();
     const {data,error}=await supabase.from('portal_profiles').select('id,email,full_name,phone,job_title,staff_role,role,active,frozen_at,removed_at').eq('id',user.id).single();
+    if(generation!==signInGeneration)return;
     if(error)throw error;
     if(!data){showToast('Your profile is not ready. Contact the administrator.',true);await supabase.auth.signOut();return;}
     const row=data as DbProfile;
@@ -446,7 +522,12 @@ async function enterAuthenticatedWorkspace(user:User):Promise<void> {
     const showQuestionnaire=row.role==='client'&&hasOrganizerSignup(user);
     el<HTMLButtonElement>('resumeFilingQuestionnaire').classList.toggle('hidden',!showQuestionnaire);
     if(showQuestionnaire&&!linkedTicket)void taxQuestionnaire?.open(user.id);
-  }catch(error){const showingCached=!el<HTMLElement>('portalApp').classList.contains('hidden');if(!showingCached)finishBootstrap(true);showToast(showingCached?'Showing recently cached workspace data while reconnecting.':error instanceof Error?error.message:'Unable to load your workspace.',true);}finally{workspaceEntryInFlight=false;}
+  }catch(error){
+    if(waitingUser){el<HTMLElement>('waitingStatus').textContent='Reconnecting to check your approval…';return;}
+    const showingCached=!el<HTMLElement>('portalApp').classList.contains('hidden');
+    if(!showingCached)finishBootstrap(true);
+    showToast(showingCached?'Showing recently cached workspace data while reconnecting.':error instanceof Error?error.message:'Unable to load your workspace.',true);
+  }finally{workspaceEntryInFlight=false;}
 }
 
 function hasOrganizerSignup(user:User):boolean {
@@ -466,6 +547,10 @@ function showWorkspace():void {
   renderProfileIdentity();
   if(!tickets.some((ticket)=>ticket.id===selectedTicketId))selectedTicketId=tickets[0]?.id??'';
   renderAssigneeOptions();renderUserDirectory();renderAll();switchView('tickets');
+  if(currentProfile.role==='admin'&&supabase){
+    loginAdmin??=staffLogins(supabase,showToast);
+    loginAdmin.start();
+  }
 }
 
 function renderProfileIdentity():void {
@@ -907,11 +992,13 @@ window.addEventListener('storage',event=>{
 });
 
 function switchView(view:WorkspaceView):void {
-  if(view==='users'&&currentProfile?.role!=='admin'){showToast('Only the administrator can manage users.',true);return;}
+  if((view==='users'||view==='logins')&&currentProfile?.role!=='admin'){showToast('Only the administrator can manage users.',true);return;}
   document.querySelectorAll<HTMLElement>('.workspace-view').forEach((panel)=>panel.classList.toggle('hidden',panel.id!==`${view}View`));
   document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((button)=>button.classList.toggle('active',button.dataset.view===view));
-  document.title=({tickets:'Tickets',documents:'Documents',users:'Users and access',intake:'Getting started'})[view]+' | Simplicon Tax';
-  el<HTMLElement>('deskHeading').textContent=({tickets:'Tickets',documents:'Documents',users:'Users and access',intake:'Getting started'})[view];
+  const heading=({tickets:'Tickets',documents:'Documents',users:'Users and access',logins:'Staff sign-ins',intake:'Getting started'})[view];
+  document.title=heading+' | Simplicon Tax';
+  el<HTMLElement>('deskHeading').textContent=heading;
+  if(view==='logins')void loginAdmin?.refresh();
   queueBadges();
   if(view==='documents')renderGlobalDocuments();if(view==='users')renderUserDirectory();
   el<HTMLElement>('portalSidebar').classList.remove('open');
@@ -1151,6 +1238,7 @@ async function updatePassword(event:SubmitEvent):Promise<void> {
 }
 
 function wireEvents():void {
+  el<HTMLDialogElement>('sessionOffline').oncancel=event=>event.preventDefault();
   document.querySelectorAll<HTMLButtonElement>('[data-dialog-close]').forEach((button)=>button.addEventListener('click',()=>button.closest<HTMLDialogElement>('dialog')?.close('cancel')));
   el<HTMLButtonElement>('viewFilingBankDetails').addEventListener('click',()=>void viewFilingBankDetails());
   el<HTMLDialogElement>('filingBankDialog').addEventListener('close',()=>{
@@ -1180,8 +1268,8 @@ function wireEvents():void {
       showToast(error?error.message:usingCode?'Check your email for a sign-in link.':'Password reset email sent.',Boolean(error));
     }finally{setButtonLoading(button,false);}
   });
-  const signOut=async(button:HTMLButtonElement)=>{setButtonLoading(button,true,'Signing out…');try{if(!supabase)throw new Error('The secure workspace is unavailable.');const userId=currentProfile?.id;const {error}=await supabase.auth.signOut();if(error)throw error;clearWorkspaceCache(userId);currentProfile=null;stopTicketReplySync();realtimeChannel?.unsubscribe();realtimeChannel=null;finishBootstrap(true);showToast('You have signed out securely.');}catch(error){showToast(error instanceof Error?error.message:'Unable to sign out.',true);}finally{setButtonLoading(button,false);}};
-  ['signOutButton','sidebarSignOutButton','callLogout'].forEach((id)=>el<HTMLButtonElement>(id).addEventListener('click',()=>void signOut(el<HTMLButtonElement>(id))));
+  const signOut=async(button:HTMLButtonElement)=>{setButtonLoading(button,true,'Signing out…');try{if(!supabase)throw new Error('The secure workspace is unavailable.');const userId=currentProfile?.id;const {error}=await supabase.auth.signOut(waitingUser||currentProfile?.role==='team'?{scope:'local'}:undefined);if(error)throw error;clearWorkspaceCache(userId);currentProfile=null;stopTicketReplySync();realtimeChannel?.unsubscribe();realtimeChannel=null;finishBootstrap(true);showToast('You have signed out securely.');}catch(error){showToast(error instanceof Error?error.message:'Unable to sign out.',true);}finally{setButtonLoading(button,false);}};
+  ['signOutButton','sidebarSignOutButton','callLogout','cancelLogin'].forEach((id)=>el<HTMLButtonElement>(id).addEventListener('click',()=>void signOut(el<HTMLButtonElement>(id))));
   const accountMenuButton=el<HTMLButtonElement>('accountMenuButton');const accountMenu=el<HTMLElement>('accountMenu');accountMenuButton.addEventListener('click',(event)=>{event.stopPropagation();const hidden=accountMenu.classList.toggle('hidden');accountMenuButton.setAttribute('aria-expanded',String(!hidden));});accountMenu.addEventListener('click',(event)=>event.stopPropagation());document.addEventListener('click',closeAccountMenu);document.addEventListener('keydown',(event)=>{if(event.key==='Escape')closeAccountMenu();});
   document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((button)=>button.addEventListener('click',()=>button.dataset.view==='tickets'?chooseQueue('all'):switchView(button.dataset.view as WorkspaceView)));
   document.querySelectorAll<HTMLButtonElement>('[data-user-tab]').forEach((button)=>button.addEventListener('click',()=>{activeUserDirectoryTab=button.dataset.userTab as 'clients'|'team';renderUserDirectory();}));
@@ -1270,6 +1358,18 @@ async function initialize():Promise<void> {
     if(currentProfile?.role==='team'&&mobileDevice())void denyDevice(currentProfile.id);
   };
   window.addEventListener('pageshow',recheckDevice);
+  window.addEventListener('online',()=>{if(currentProfile?.role==='team')void verifyCurrentAccess();});
+  window.addEventListener('offline',()=>{
+    const lock=el<HTMLDialogElement>('sessionOffline');
+    if(currentProfile?.role==='team'&&!lock.open)lock.showModal();
+  });
+  window.setInterval(()=>{if(currentProfile?.role==='team')void verifyCurrentAccess();},10000);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)return;
+    if(currentProfile?.role==='team')void verifyCurrentAccess();
+    if(currentProfile?.role==='admin')void loginAdmin?.refresh();
+    if(waitingUser)void enterAuthenticatedWorkspace(waitingUser);
+  });
   window.addEventListener('focus',recheckDevice);
   window.addEventListener('resize',recheckDevice);
   wireEvents();startTicketReplySync();updateLocalGreeting();window.setInterval(updateLocalGreeting,60000);window.setInterval(()=>void verifyCurrentAccess(),60000);window.addEventListener('focus',()=>{void verifyCurrentAccess();void syncTicketEmailReplies(false);if(currentProfile&&!document.querySelector('dialog[open]'))void refreshTicketData();});window.addEventListener('pageshow',()=>startTicketReplySync());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void syncTicketEmailReplies(false);});
@@ -1288,17 +1388,12 @@ async function initialize():Promise<void> {
   try{const {data,error}=await supabase!.auth.getSession();if(error)throw error;if(data.session?.user){await enterAuthenticatedWorkspace(data.session.user);}else showGuest();}catch(error){finishBootstrap(true);showToast(error instanceof Error?error.message:'Unable to restore your session.',true);}
   supabase!.auth.onAuthStateChange((event,session)=>{
     if(event==='PASSWORD_RECOVERY'&&session?.user){
-      window.setTimeout(async()=>{
-        try{
-          if(!await checkWorkspaceAccess(session.user))return;
-          finishBootstrap(true);
-          el<HTMLDialogElement>('resetPasswordDialog').showModal();
-        }catch{finishBootstrap(true);showToast('Unable to verify workspace access.',true);}
-      },0);
+      recoveryUser=session.user.id;
+      window.setTimeout(()=>void enterAuthenticatedWorkspace(session.user),0);
       return;
     }
     if(event==='SIGNED_IN'&&session?.user&&!currentProfile){window.setTimeout(()=>void enterAuthenticatedWorkspace(session.user),0);}
-    if(event==='SIGNED_OUT'){clearWorkspaceCache(currentProfile?.id);currentProfile=null;stopTicketReplySync();realtimeChannel?.unsubscribe();realtimeChannel=null;finishBootstrap(true);}
+    if(event==='SIGNED_OUT'){signInGeneration++;recoveryUser=undefined;clearWorkspaceCache(currentProfile?.id);currentProfile=null;stopTicketReplySync();realtimeChannel?.unsubscribe();realtimeChannel=null;finishBootstrap(true);}
   });
 }
 

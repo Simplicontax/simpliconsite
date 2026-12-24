@@ -1,4 +1,5 @@
 import { mountFloatingContact } from './floating-contact';
+import { mountAssistant } from './assistant';
 import { mountServices } from './services-menu';
 
 const header = document.getElementById('siteHeader');
@@ -132,11 +133,34 @@ resourceButtons.forEach((button) => button.addEventListener('click', () => {
 resourceSearch?.addEventListener('input', filterResources);
 
 const contactForm = document.getElementById('contactForm') as HTMLFormElement | null;
+const callbackRequested = location.hash === '#callback' || location.hash === '#discount-call';
+const discountRequested = location.hash === '#discount' || location.hash === '#discount-call';
+if (contactForm && (callbackRequested || discountRequested)) {
+  const message = contactForm.querySelector<HTMLTextAreaElement>('#message');
+  const phone = contactForm.querySelector<HTMLInputElement>('#phone');
+  if (message && !message.value) {
+    const discountQuestion = 'Could you check whether a discount is available for my tax filing and confirm the final fee?';
+    message.value = discountRequested
+      ? (callbackRequested ? 'Please call me about the filing fee. ' : '') + discountQuestion
+      : 'Please call me about my tax return.';
+  }
+  if (phone && callbackRequested) phone.required = true;
+  if (contactForm.dataset.demo) {
+    const button = contactForm.querySelector<HTMLButtonElement>('[type="submit"]');
+    if (button) button.textContent = 'Preview enquiry';
+  }
+  contactForm.scrollIntoView({ block: 'center' });
+}
 const formSuccess = document.getElementById('formSuccess');
 const formError = document.getElementById('formError');
 contactForm?.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!contactForm.reportValidity()) return;
+  if (import.meta.env.DEV && contactForm.dataset.demo) {
+    contactForm.style.display = 'none';
+    if (formSuccess) formSuccess.style.display = 'block';
+    return;
+  }
 
   const submitButton = contactForm.querySelector<HTMLButtonElement>('button[type="submit"]');
   const originalButtonContent = submitButton?.innerHTML ?? '';
@@ -179,6 +203,7 @@ document.getElementById('sendAnother')?.addEventListener('click', () => {
 });
 
 mountFloatingContact();
+mountAssistant();
 
 // Fade individual groups within long sections as they cross either viewport edge.
 const fadeTargets = document.querySelectorAll<HTMLElement>([

@@ -73,7 +73,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     replyMailbox = await resolveReplyMailbox(client);
     const lock = await client.getMailboxLock(replyMailbox);
     try {
-      const unreadResult = await client.search({ seen: false, subject: 'ST-', to: imapUser }, { uid: true });
+      // Exclude support's own notifications before limiting the batch to client replies.
+      const unreadResult = await client.search({ seen: false, subject: 'ST-', to: imapUser, not: { from: imapUser } }, { uid: true });
       const unreadUids = unreadResult || [];
       const candidateUids = unreadUids.slice(0, 12);
       remaining = Math.max(0, unreadUids.length - candidateUids.length);

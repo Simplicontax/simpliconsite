@@ -39,6 +39,12 @@ function renderEmail(ticket: Ticket, event: EmailEvent, actor: Profile, recipien
   const siteUrl = portalUrl.replace(/\/$/, '');
   const ticketUrl = siteUrl + '/portal.html?ticket=' + encodeURIComponent(ticket.id);
   const logoUrl = siteUrl + '/simplicon-logo-transparent.png';
+  const replyInstructions = recipient.role === 'client'
+    ? 'Reply to this email without changing the subject to add a message to your ticket. You can also respond in your secure workspace.'
+    : 'Open the secure workspace to respond to this ticket.';
+  const escalation = recipient.role === 'client'
+    ? 'To escalate this ticket, please reply to this email and add filings@simplicontax.com to Cc.'
+    : '';
   const html = '<!doctype html><html><body style="margin:0;background:#f3f7f8;font-family:Arial,Helvetica,sans-serif;color:#183c47">' +
     '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:36px 12px"><tr><td align="center">' +
     '<table role="presentation" width="620" cellspacing="0" cellpadding="0" style="width:100%;max-width:620px;background:#fff;border:1px solid #d9e6e5;border-radius:18px;overflow:hidden">' +
@@ -50,9 +56,13 @@ function renderEmail(ticket: Ticket, event: EmailEvent, actor: Profile, recipien
     '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #dce9e8;border-radius:12px;background:#f8fbfb"><tr><td style="padding:17px 18px;border-bottom:1px solid #dce9e8;font-size:15px;line-height:1.45;color:#173f4d"><strong>' + escapeHtml(ticket.ticket_number) + '</strong><br><span style="color:#5d747b">' + escapeHtml(ticket.subject) + '</span></td></tr><tr><td style="padding:13px 18px;font-size:12px;line-height:1.55;color:#60777e">' + escapeHtml(ticket.country) + ' &nbsp;•&nbsp; Tax year ' + ticket.tax_year + ' &nbsp;•&nbsp; ' + escapeHtml(titleCase(ticket.status)) + ' &nbsp;•&nbsp; ' + escapeHtml(ticket.priority) + ' priority</td></tr></table>' +
     '<div style="margin:22px 0 25px;padding:18px 18px 18px 20px;border-left:4px solid #16a184;border-radius:4px 10px 10px 4px;background:#eff8f6;font-size:15px;line-height:1.65;color:#294c57">' + safeDetail + '</div>' +
     '<p style="margin:0 0 23px;font-size:12px;line-height:1.6;color:#71868c">Updated by ' + escapeHtml(actor.full_name || 'A Simplicon Tax team member') + ' on ' + new Date(event.created_at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC.</p>' +
-    '<a href="' + escapeHtml(ticketUrl) + '" style="display:inline-block;padding:13px 20px;border-radius:8px;background:#117d70;color:#fff;text-decoration:none;font-size:14px;font-weight:700">Open secure workspace</a><p style="margin:22px 0 0;font-size:13px;line-height:1.65;color:#45616a"><strong>Want to respond?</strong> Reply directly to this email to add a message to this ticket, or comment securely in the workspace. Please keep the existing subject line when replying.</p><p style="margin:18px 0 0;font-size:12px;line-height:1.6;color:#71868c">For your privacy, documents are never attached to notification emails.</p></td></tr>' +
+    '<a href="' + escapeHtml(ticketUrl) + '" style="display:inline-block;padding:13px 20px;border-radius:8px;background:#117d70;color:#fff;text-decoration:none;font-size:14px;font-weight:700">Open secure workspace</a>' +
+    '<p style="margin:22px 0 0;font-size:13px;line-height:1.65;color:#45616a">' + replyInstructions + '</p>' +
+    (escalation ? '<p style="margin:10px 0 0;font-size:13px;line-height:1.65;color:#45616a">' + escalation + '</p>' : '') +
+    '<p style="margin:18px 0 0;font-size:12px;line-height:1.6;color:#71868c">For your privacy, documents are never attached to notification emails.</p></td></tr>' +
     '<tr><td style="padding:18px 30px;background:#f7faf9;border-top:1px solid #dce9e8;font-size:11px;line-height:1.6;color:#71868c">Simplicon Tax Advisors · Secure tax support for the U.S. and India<br><a href="' + escapeHtml(siteUrl) + '" style="color:#11786d;text-decoration:none">' + escapeHtml(siteUrl.replace(/^https?:\/\//, '')) + '</a></td></tr></table></td></tr></table></body></html>';
-  const text = 'Simplicon Tax Advisors\n\n' + label + '\n\nHello ' + (recipient.full_name || 'there') + ',\n\n' + ticket.ticket_number + ' · ' + ticket.subject + '\n' + ticket.country + ' · Tax year ' + ticket.tax_year + ' · ' + titleCase(ticket.status) + ' · ' + ticket.priority + ' priority\n\n' + event.detail + '\n\nOpen your secure workspace: ' + ticketUrl + '\n\nWant to respond? Reply directly to this email to add a message to this ticket, or comment securely in the workspace. Please keep the existing subject line when replying.\n\nFor your privacy, documents are not attached to notification emails.';
+  const text = 'Simplicon Tax Advisors\n\n' + label + '\n\nHello ' + (recipient.full_name || 'there') + ',\n\n' + ticket.ticket_number + ' · ' + ticket.subject + '\n' + ticket.country + ' · Tax year ' + ticket.tax_year + ' · ' + titleCase(ticket.status) + ' · ' + ticket.priority + ' priority\n\n' + event.detail + '\n\nOpen your secure workspace: ' + ticketUrl + '\n\n' +
+    replyInstructions + (escalation ? '\n\n' + escalation : '') + '\n\nFor your privacy, documents are not attached to notification emails.';
   return { subject, html, text };
 }
 export default async function handler(req: VercelRequest, res: VercelResponse) {

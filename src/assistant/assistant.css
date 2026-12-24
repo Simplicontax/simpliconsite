@@ -1,0 +1,122 @@
+button.st-launch, dialog.st-assistant {
+  font-family:"DM Sans",system-ui,sans-serif;
+  color:#103549;
+  text-align:left;
+  letter-spacing:normal;
+  box-sizing:border-box;
+}
+.st-assistant *, .st-launch * {box-sizing:border-box}
+.st-assistant svg,button.st-launch svg {
+  width:20px;height:20px;flex:none;fill:none;stroke:currentColor;
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+}
+button.st-launch, .st-assistant button {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  cursor:pointer;border:0;padding:0;font:inherit;background:transparent;color:inherit;
+}
+button.st-launch {
+  flex:none;background:#e4f6f3;color:#006863;border-radius:12px;
+  height:39px;padding:0 13px;font-size:14px;font-weight:700;white-space:nowrap;
+}
+button.st-launch:hover {background:#cbefeb}
+button.st-site,button.st-auth {
+  height:50px;padding:0 19px;background:#0b334a;color:white;
+  border-radius:32px;box-shadow:0 8px 24px #052c4340;border:1px solid #ffffff80;
+}
+button.st-auth {position:fixed;z-index:20;right:18px;bottom:18px}
+button.st-site svg,button.st-auth svg {color:#8cecdc;width:23px;height:23px}
+button.st-site:hover,button.st-auth:hover {background:#065661}
+button.st-filing,.intake-dialog-heading>button.st-filing,.call-tools button.st-filing {
+  width:36px;height:36px;padding:0;color:#006863;background:#e4f6f3;border:0;margin-left:auto;
+}
+.st-filing span {display:none}
+dialog.st-assistant {
+  position:fixed;inset:auto 22px 22px auto;width:min(402px,calc(100vw - 28px));
+  height:min(600px,calc(100vh - 44px));height:min(600px,calc(100dvh - 44px));
+  max-height:none;max-width:none;padding:0;border:0;margin:0;overflow:hidden;
+  border-radius:24px;background:#f5f9fa;box-shadow:0 22px 80px #092c4740;
+  font-size:15px;line-height:1.5;
+}
+dialog.st-assistant[open] {display:flex;flex-direction:column}
+dialog.st-assistant::backdrop {background:#0323393d;backdrop-filter:blur(2px)}
+.st-assistant button:focus-visible,.st-assistant a:focus-visible,button.st-launch:focus-visible {
+  outline:3px solid #43b6b0;outline-offset:2px
+}
+.st-assistant .st-head {
+  display:flex;align-items:center;padding:18px;gap:6px;flex:none;
+  background:radial-gradient(ellipse at top right,#07626c,transparent 82%),#0a3048;color:white;
+}
+.st-assistant .st-mark {
+  display:grid;place-items:center;background:#ffffff14;border:1px solid #baf4ed45;
+  width:44px;height:44px;border-radius:15px;color:#99f1df;margin-right:6px;
+}
+.st-assistant .st-mark svg {width:26px;height:26px}
+.st-head>div {flex:1}
+.st-head strong {font-size:17px;line-height:1.35}
+.st-head small {display:block;color:#ccedeb;font-size:12px}
+.st-head button {width:34px;height:34px;border-radius:50%}
+.st-head button:hover {background:#ffffff22}
+.st-assistant .st-thread {
+  flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:21px 20px;
+}
+.st-assistant .st-intro h2 {font:700 24px/1.25 "Manrope",system-ui,sans-serif;letter-spacing:-.7px;color:#0c334a;margin:0 0 6px}
+.st-assistant .st-intro p {font-size:15px;color:#496375;margin:0 0 18px;line-height:1.5}
+.st-options {display:grid;gap:8px}
+.st-options button {
+  padding:11px 14px;background:white;border:1px solid #d9e6e8;border-radius:13px;
+  font-weight:600;font-size:14px;text-align:left;justify-content:space-between;
+}
+.st-options button:hover {border-color:#69b9b3;color:#096762}
+.st-options svg {color:#05716c;width:17px}
+.st-log {display:flex;flex-direction:column;gap:12px;overflow-wrap:anywhere}
+.st-reply,.st-prompt {border-radius:16px;padding:12px 15px;max-width:94%;white-space:pre-line}
+.st-reply {background:white;align-self:flex-start;border:1px solid #dde8ec;border-top-left-radius:4px}
+.st-prompt {align-self:flex-end;background:#075863;color:white;border-bottom-right-radius:4px}
+.st-assistant a {
+  display:flex;align-items:center;gap:5px;width:fit-content;color:#006862;
+  text-decoration:none;font-size:14px;font-weight:700;
+}
+.st-assistant a:hover {text-decoration:underline}
+.st-assistant a svg {width:16px;height:16px}
+.st-reply a {margin-top:10px}
+.st-choices {display:flex;gap:7px;flex-wrap:wrap}
+.st-assistant .st-choices button {
+  border:1px solid #abd8d4;border-radius:18px;background:#f3fffd;color:#036761;
+  padding:7px 12px;min-height:36px;font-size:14px;font-weight:600;
+}
+.st-assistant .st-choices button:hover {background:#def5f1;border-color:#5ba49e}
+.st-wait {font-size:14px;color:#496375}
+.st-assistant .st-foot {padding:12px 18px 14px;background:white;border-top:1px solid #deeaed}
+.st-foot form {
+  margin:10px 0;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 14px;
+  border:1px solid #bed3d9;border-radius:16px;
+}
+.st-foot form:focus-within {border-color:#118682;box-shadow:0 0 0 3px #11868216}
+.st-assistant input {
+  flex:1;width:0;padding:0;border:0;box-shadow:none;outline:none;background:none;
+  color:#103549;font:inherit;font-size:16px;min-height:36px;
+}
+.st-foot button {width:38px;height:38px;border-radius:12px;color:white;background:#006e69}
+.st-foot button:disabled {background:#e4eff0;color:#58727e;cursor:default}
+.st-assistant .st-foot p {font-size:12px;color:#526a79;line-height:1.4;margin:0}
+@media(max-width:1150px) {
+  button.st-workspace {width:36px;padding:0}
+  .st-workspace span {display:none}
+}
+@media(max-width:700px) {
+  button.st-site,button.st-auth {width:46px;height:46px;padding:0}
+  button.st-auth {bottom:12px;right:12px}
+  .st-site span,.st-auth span {display:none}
+  dialog.st-assistant {
+    inset:auto 8px max(8px,env(safe-area-inset-bottom)) 8px;width:auto;
+    height:min(630px,calc(100dvh - 16px - env(safe-area-inset-bottom)));border-radius:20px;
+  }
+  .st-assistant .st-head {padding:14px 12px;gap:3px}
+  .st-assistant .st-thread {padding:16px}
+  .st-assistant .st-foot {padding:12px 14px}
+}
+@media(max-height:500px) {
+  .st-assistant .st-head,.st-assistant .st-foot {padding:6px 12px}
+  .st-assistant .st-mark,.st-head small {display:none}
+  .st-foot form {margin:4px 0}
+}

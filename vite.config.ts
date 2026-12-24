@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite';
+import { localAssistant } from './assistant/local-model';
 
 export default defineConfig({
+  plugins: [localAssistant()],
   root: '.',
   publicDir: 'public',
   build: {

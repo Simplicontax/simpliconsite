@@ -59,6 +59,14 @@ calls.length=0;
 const response=await bank.fetch(new Request('https://example.invalid/api/tax-filing-bank?ticket='+id,{headers:{...headers,'User-Agent':'Android'}}));
 assert.equal(response.status,403);
 assert.deepEqual(calls,['/auth/v1/user','/rest/v1/rpc/workspace_access']);
+for(const state of ['approval_required','rejected','revoked']){
+  calls.length=0;
+  access=state;
+  staffRole='reviewer';
+  const result=await bank.fetch(new Request('https://example.invalid/api/tax-filing-bank?ticket='+id,{headers}));
+  assert.equal(result.status,403);
+  assert.deepEqual(calls,['/auth/v1/user','/rest/v1/rpc/workspace_access']);
+}
 for(const role of ['client','preparer','assistant','reviewer','admin']){
   calls.length=0;
   access=['admin','client'].includes(role)?role:'team';

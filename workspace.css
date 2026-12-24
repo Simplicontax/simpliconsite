@@ -1,4 +1,60 @@
 /* Staff workspace. Keep public pages and the client organizer independent. */
+#loginWaiting {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100dvh;
+  background:linear-gradient(135deg,#f6f4ff,#fff 55%,#e9f7f6);padding:90px 24px;color:#242442;text-align:center;
+  & img {width:155px;position:absolute;top:30px}
+  & h1 {margin:24px 0 12px;font-size:clamp(24px,3vw,32px);letter-spacing:-.04em}
+  & p {max-width:440px;margin:0;color:#585d77;line-height:1.6}
+  & .login-clock {display:grid;place-items:center;width:78px;height:78px;border-radius:50%;background:#ece9ff;color:#5141bc}
+  & svg {width:38px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+  & .login-reference {padding:12px 18px;border:1px solid #deddee;background:white;border-radius:12px;margin:24px 0;font-size:14px}
+  & strong {margin-left:12px;font:700 17px monospace;letter-spacing:.09em;color:#373175}
+  & button {background:none;border:0;color:#5141bc;cursor:pointer;padding:10px;font-weight:600}
+}
+#loginsView {color:#242442;max-width:1300px;padding-block:30px}
+#loginsView .workspace-view-heading,.login-panel header,.login-actions,#loginDecision footer {display:flex;align-items:center;gap:10px;justify-content:space-between}
+#loginsView h2,#decisionTitle,.login-panel h3 {margin:0;color:#242442;letter-spacing:-.025em}
+#loginsView p,#loginDecision p {line-height:1.5;font-size:14px;color:#636781;margin:6px 0 0}
+.login-panel {background:#fff;border-radius:16px;border:1px solid #e1e2ee;margin:18px 0;box-shadow:0 4px 14px #25274605}
+.login-panel header {padding:16px 22px}
+.login-panel h3 {font-size:17px}
+.login-panel h3 span {display:inline-block;margin-left:6px;border-radius:7px;color:#5549aa;background:#f1effe;padding:3px 8px;font-size:14px}
+#loginsView .login-panel p,.login-row {border-top:1px solid #ebebf3;padding:18px 22px;margin:0}
+.login-row {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.1fr) minmax(135px,.8fr) minmax(185px,auto);gap:16px;align-items:center;font-size:15px}
+.login-row :is(strong,small,span) {display:block;overflow-wrap:anywhere;line-height:1.55}
+.login-row small {color:#646982;font-size:13px}
+.login-row span {color:#5b509f;font-size:12px;font-weight:600;margin-bottom:2px}
+.login-actions,#loginDecision footer {justify-content:flex-end}
+.login-btn {background:white;color:#464a69;border:1px solid #dbdeeb;border-radius:9px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.login-btn.approve {background:#5243bc;border-color:#5243bc;color:white}
+.login-btn.danger,#loginsView #loginError,#loginDecision #decisionError {color:#ad3142}
+.login-btn:hover:not(:disabled) {border-color:currentColor;box-shadow:0 2px 6px #33305620}
+.login-btn:disabled {opacity:.5;cursor:default}
+#loginDecision {border:0;border-radius:18px;padding:26px;width:min(440px,94vw);color:#242442;margin:auto}
+#loginDecision::backdrop {background:#17183766;backdrop-filter:blur(3px)}
+#sessionOffline {border:none;padding:24px;background:#f5f5fb;text-align:center;color:#242442;max-width:470px}
+#sessionOffline::backdrop {background:#f5f5fb}
+#sessionOffline p {line-height:1.6;color:#555a78}
+#loginDecision h2 {font-size:22px}
+#loginDecision label {display:block;margin-top:18px;font-weight:600;font-size:14px}
+#loginDecision input {display:block;width:100%;margin-top:6px;border-radius:8px;padding:11px;border:1px solid #cfd1e5;font-weight:400}
+#loginDecision footer {margin-top:24px}
+body[data-role=admin] .portal-nav #pendingLoginCount {background:#5446c5;color:white;display:inline-block}
+@media(max-width:980px){
+  .login-row {grid-template-columns:1fr 1fr}
+  .login-row .login-actions {grid-column:1/-1}
+}
+@media(max-width:620px){
+  body[data-role=admin] .portal-shell .portal-nav {gap:0;max-width:100%;flex-wrap:wrap}
+  body[data-role=admin] .portal-shell .portal-nav-item {padding-inline:7px;gap:4px}
+  body[data-role=admin] .portal-shell .portal-nav-item .nav-icon {display:none}
+  #loginsView.workspace-view {padding:14px}
+  .login-panel header,.login-row {padding:14px;gap:12px;flex-wrap:wrap}
+  .login-row {grid-template-columns:minmax(0,1fr)}
+  .login-row .login-actions {justify-content:start}
+  .login-row .login-actions button {flex:1}
+  #loginsView .workspace-view-heading {align-items:start}
+}
 body:is([data-role=team],[data-role=admin]) .portal-shell {
   --navy:#20223b; --teal:#5446c5; --line:#e3e4ee; --muted:#61667e; --canvas:#f5f5fb;
   display:block;
@@ -168,6 +224,27 @@ body:is([data-role=team],[data-role=admin]) .portal-shell {
 #callWorkspace summary {grid-template-columns:1fr auto;gap:12px}
 #callWorkspace details {box-shadow:0 2px 4px #21395008}
 #callWorkspace h1 {color:#102c40;letter-spacing:-1px}
+#callList .call-card {margin-bottom:16px;border:1px solid #dce5eb;border-radius:15px;background:white;box-shadow:0 3px 9px #21395006}
+#callList .call-head,#callList .call-toolbar,#callList .call-footer {display:flex;align-items:center;gap:16px;padding:18px 22px}
+#callList .call-head>div {flex:1;min-width:0;overflow-wrap:anywhere}
+#callList .call-head strong {font:700 18px Manrope,sans-serif}
+#callList .call-head span {display:block;color:#587282;font-size:14px;margin-top:4px}
+#callList .call-head b {color:#336557;background:#e8f6f2;padding:7px 12px;font-size:14px;border-radius:20px}
+#callList .call-toolbar {justify-content:space-between;padding-block:8px;background:#f1f7fa;color:#325267;font-size:15px}
+#callList .call-card form {padding:0;margin:0;background:white;border-radius:0 0 15px 15px}
+#callList .call-group {padding:0 22px}
+#callList .call-group h3 {font:700 18px Manrope,sans-serif;padding:20px 0 10px;color:#154960}
+#callList .call-card fieldset {padding:0 0 12px;margin:0 0 12px;border-bottom:1px solid #e4edf1}
+#callList .call-card legend {margin-bottom:5px;font-size:16px}
+#callList .call-card legend small {display:inline-block;margin-left:10px;color:#855018;font-weight:600;font-size:13px}
+#callList .changed legend small {color:#06645a}
+#callList .call-card fieldset label {min-height:36px;min-width:80px;justify-content:center;padding:5px 12px;margin-right:6px;border-radius:9px;border:1px solid #d7e3ea;font-size:15px}
+#callList .call-card fieldset label:has(input:checked) {background:#e6f5f1;border-color:#6ab7a8;color:#105b56;font-weight:700}
+#callList .call-card .changed label:has(input:checked) {outline:2px solid #078578}
+#callList .call-footer {position:sticky;bottom:0;background:white;justify-content:flex-end;border-top:1px solid #dce5eb;border-radius:0 0 15px 15px}
+#callList .call-card button.call-secondary,#callList .call-head button[aria-expanded=true] {color:#21485f;border:1px solid #d2dfe6;background:white}
+#callList .call-footer button:first-child {margin-right:auto}
+#callList .call-card [hidden],#callList .call-card[hidden] {display:none}
 
 body[data-staff=preparer] #ticketDetail .ticket-workflow {display:none}
 body:is([data-role=team],[data-role=admin]) .portal-nav-item.client-only {display:none!important}

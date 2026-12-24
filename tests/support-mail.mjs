@@ -3,8 +3,12 @@ import assert from 'node:assert/strict';
 import nodemailer from 'nodemailer';
 import notify from '../api/ticket-notification.ts';
 import inbound from '../api/inbound-email.ts';
+import contact from '../api/contact.ts';
+import sync from '../api/sync-ticket-replies.ts';
+import { ImapFlow } from 'imapflow';
 
 const support='support@simplicontax.com';
+const escalation='filings@simplicontax.com';
 Object.assign(process.env,{SUPABASE_URL:'https://example.invalid',SUPABASE_SERVICE_ROLE_KEY:'test',SUPABASE_ANON_KEY:'sample',SUPPORT_SMTP_PASS:'test',SMTP_USER:'old@example.test',SMTP_FROM:'old@example.test',TICKET_REPLY_TO:'old@example.test',CLOUDMAILIN_TOKEN:'local-test'});
 const ticket={id:'10000000-0000-4000-8000-000000000000',ticket_number:'ST-002000',subject:'Sample',country:'India',tax_year:2025,status:'open',priority:'Normal',requester_id:'client',assigned_to:'prep',reviewer_id:'review'};
 const accounts=Object.fromEntries(['admin','prep','review','client'].map(id=>[id,{id,full_name:id,active:true,email:id+'@example.test',role:['review','prep'].includes(id)?'team':id,staff_role:({review:'reviewer',prep:'preparer'})[id]}]));
@@ -57,8 +61,15 @@ for(actor of ['admin','review','prep','client']){
  assert.equal(mail.replyTo,support);
  assert.equal(mail.to,actor==='client'?support:accounts.client.email);
  assert.ok(mail.html.includes('Test &lt;reply&gt;'));
+ assert.equal(mail.cc,undefined);
+ assert.equal(mail.bcc,undefined);
+ assert.ok(!mail.subject.includes(escalation));
+ for(const body of [mail.text,mail.html]){
+   assert.equal(body.includes(escalation),actor!=='client');
+   if(actor!=='client')assert.ok(body.includes('reply to this email and add '+escalation+' to Cc.'));
+ }
 }
-const reply={headers:{subject:'Re: '+sent[0].subject,from:accounts.client.email,to:support,'message-id':'<example@test>'},plain:'Confirmed.\nOn Monday, Support wrote:\n> Old text'};
+const reply={headers:{subject:'Re: '+sent[0].subject,from:accounts.client.email,to:support,cc:escalation,'message-id':'<example@test>'},plain:'Confirmed.\nOn Monday, Support wrote:\n> Old text'};
 assert.equal((await request(inbound,reply)).message,'imported');
 assert.equal((await request(inbound,reply)).message,'duplicate');
 assert.equal(imported[0].body,'Confirmed.');
@@ -69,4 +80,32 @@ for(const changes of [{from:'unknown@example.test'},{to:'old@example.test'},{fro
  await request(inbound,{headers,plain:'Ignored'});
 }
 assert.equal(imported.length,1);
-console.log('PASS support mail');
+Object.assign(process.env,{CONTACT_TO:'old@example.test',CRON_SECRET:'demo',IMAP_USER:'old@example.test'});
+const form=()=>contact.fetch(new Request('https://example.invalid/api/contact',{
+ method:'POST',headers:{'content-type':'application/json'},
+ body:JSON.stringify({name:'Sample',email:'visitor@example.test',subject:'Callback',message:'Please call me.',to:'extra@example.test'})
+}));
+const before=sent.length;
+assert.equal((await form()).status,200);
+assert.equal(sent.length,before+1);
+const enquiry=sent.at(-1);
+assert.equal(enquiry.to,support);
+assert.equal(enquiry.replyTo,'visitor@example.test');
+assert.equal(enquiry.cc,undefined);
+assert.equal(enquiry.bcc,undefined);
+assert.ok(!JSON.stringify(enquiry).includes(escalation));
+let searched=false;
+Object.assign(ImapFlow.prototype,{
+ async connect(){assert.equal(this.options.auth.user,support)},
+ async list(){return [{path:'INBOX'}]},
+ async getMailboxLock(){return {release(){}}},
+ async search(query){
+   assert.deepEqual(query,{seen:false,subject:'ST-',to:support,not:{from:support}});
+   searched=true;
+   return [];
+ },
+ async logout(){}
+});
+await request(sync,{});
+assert.ok(searched);
+console.log('PASS ticket recipients, escalation copy, website forms and support reply routing');

@@ -11,8 +11,13 @@ The `/api/ticket-notification` Vercel Function sends workspace notifications aft
 
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY`
-- `SMTP_PASS`
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, and `SMTP_FROM` when they differ from the GoDaddy defaults in `.env.example`
+- `SUPPORT_SMTP_PASS` for `support@simplicontax.com`
+- `SUPPORT_IMAP_PASS` if the support mailbox needs a different password for inbound replies
+- `SMTP_HOST`, `SMTP_PORT`, `IMAP_HOST` and `IMAP_PORT` when they differ from the provider defaults in `.env.example`
 - `PORTAL_URL=https://www.simplicontax.com`
 
-Do not prefix any of these variables with `VITE_`; the service-role key and SMTP password must never reach the browser. Apply the Supabase notification migrations, including `202608200003_ticket_email_notifications.sql`, before enabling the endpoint. A missing deployment setting returns HTTP 503, while invalid requests, sessions, access, and unexpected failures return their correct status codes.
+Keep mail credentials and the service-role key server-side. Apply the Supabase migrations in order, including `202612220005_support_privacy.sql`, before enabling these handlers.
+
+Client ticket updates use the support mailbox as sender and reply address. Client activity notifications and website contact forms go only to that mailbox. The ticket reply importer requires an existing ticket number. A standalone website enquiry does not create a ticket. The escalation address appears only in the client email body and requires no Vercel setting.
+
+Keep general contact links and organizer sign-in mail on `info@simplicontax.com`. The organizer uses `SMTP_USER`, `SMTP_FROM` and `SMTP_PASS`. Forms can use these credentials for sending if the dedicated support credentials are unavailable. Their destination stays fixed regardless of legacy `CONTACT_TO` settings.
