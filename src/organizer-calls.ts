@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { questions } from './tax-questionnaire';
 
-type Call = {client_id:string; full_name:string; missing:string[]; mine:boolean};
+type Call = {client_id:string; full_name:string; missing:string[]; assigned_to_me:boolean; owner_name:string|null; current_level:number};
 type Answers = Record<string, boolean>;
 const keys = [...Object.keys(questions[1]), ...Object.keys(questions[2])];
 
@@ -17,20 +17,37 @@ export function organizerCalls(client:SupabaseClient, toast:(text:string,error?:
   const list = document.getElementById('callList')!;
   const search = document.getElementById('callSearch') as HTMLInputElement;
   const refresh = document.getElementById('refreshCalls') as HTMLButtonElement;
-  let generation = 0;
+  const badge = document.getElementById('assignedDraftCount')!;
+  const all = document.getElementById('allDrafts')!;
+  const mine = document.getElementById('myDrafts')!;
+  let generation = 0, mineOnly = false, signature = '';
+  function setCount(n:number){
+    badge.hidden = !n;
+    badge.textContent = String(n);
+    mine.textContent = 'Assigned to me ('+n+')';
+  }
   const empty = element('p','No matching clients.');
 
   function filter() {
     const cards = [...list.querySelectorAll<HTMLElement>('.call-card')];
     for (const card of cards) {
-      card.hidden = !card.querySelector('strong')!.textContent!.toLowerCase().includes(search.value.trim().toLowerCase());
+      card.hidden = (mineOnly && card.dataset.assigned!=='true') || !card.querySelector('strong')!.textContent!.toLowerCase().includes(search.value.trim().toLowerCase());
     }
     empty.hidden = cards.some(card=>!card.hidden);
   }
   search.oninput = filter;
+  function scope(own:boolean){
+    mineOnly=own;
+    mine.setAttribute('aria-pressed',String(own));
+    all.setAttribute('aria-pressed',String(!own));
+    filter();
+  }
+  all.onclick=()=>scope(false);
+  mine.onclick=()=>scope(true);
 
   function card(row:Call) {
     const box = element('article','','call-card');
+    box.dataset.assigned=String(row.assigned_to_me);
     const head = element('div','','call-head');
     const info = element('div');
     const name = element('strong',row.full_name);
@@ -44,7 +61,8 @@ export function organizerCalls(client:SupabaseClient, toast:(text:string,error?:
     box.append(head,body);
     let dirty = false;
     function updateHead() {
-      status.textContent = row.mine ? 'Opened by you' : 'Awaiting submission';
+      const owner = row.assigned_to_me ? 'Assigned to you' : row.owner_name ? 'Assigned to '+row.owner_name : 'Unassigned';
+      status.textContent = owner+' · Level '+row.current_level;
       count.textContent = row.missing.length ? row.missing.length + ' unanswered' : 'All answers saved';
       edit.setAttribute('aria-expanded',String(body.hasChildNodes()));
       edit.textContent = body.hasChildNodes() ? 'Close editor' : 'Edit organizer';
@@ -57,7 +75,6 @@ export function organizerCalls(client:SupabaseClient, toast:(text:string,error?:
       edit.disabled = false;
       if (!box.isConnected) return;
       if (error || !data) return toast(error?.message || 'Unable to open this organizer.',true);
-      row.mine = true;
       render(data as Answers);
     }
     edit.onclick = () => {
@@ -158,7 +175,6 @@ export function organizerCalls(client:SupabaseClient, toast:(text:string,error?:
         form.inert = edit.disabled = false;
         if (error) return toast(error.message,true);
         body.replaceChildren();
-        row.mine = false;
         updateHead();
         toast('Editor closed.');
       };
@@ -177,6 +193,10 @@ export function organizerCalls(client:SupabaseClient, toast:(text:string,error?:
         dirty = false;
         body.replaceChildren();
         updateHead();
+        if(row.current_level<=2){
+          const complete=(level:1|2)=>Object.keys(questions[level]).every(k=>k in saved || k in answers);
+          row.current_level=!complete(1)?1:complete(2)?3:2;
+        }
         toast('Organizer answers saved.');
         await open();
       };
@@ -186,16 +206,16 @@ export function organizerCalls(client:SupabaseClient, toast:(text:string,error?:
     }
     return box;
   }
-  async function load(manual=false){
+  async function load(manual=false,background=false){
     const spinner=manual?new Promise<void>(resolve=>window.setTimeout(resolve,720)):null;
     if(manual)refresh.setAttribute('aria-busy','true');
     const request=++generation;
     refresh.disabled=true;
-    list.textContent='Loading organizers…';
+    if(!background)list.textContent='Loading organizers…';
     const data:Call[]=[];
     let error=false;
     for(;;){
-      const page=await client.rpc('organizer_calls').range(data.length,data.length+499);
+      const page=await client.rpc('organizer_queue').range(data.length,data.length+499);
       if(generation!==request)return;
       if(page.error){error=true;break;}
       data.push(...page.data);
@@ -205,7 +225,12 @@ export function organizerCalls(client:SupabaseClient, toast:(text:string,error?:
     if (generation!==request) return;
     refresh.removeAttribute('aria-busy');
     refresh.disabled=false;
-    if (error) {list.textContent='Unable to load organizers. Try Refresh.';return;}
+    if (error) {if(!background)list.textContent='Unable to load organizers. Try Refresh.';return;}
+    setCount(data.filter(row=>row.assigned_to_me).length);
+    all.textContent='All questionnaires ('+data.length+')';
+    const next=JSON.stringify(data);
+    if(background && (list.querySelector('form,button:disabled') || next===signature))return;
+    signature=next;
     list.replaceChildren(...(data as Call[]).map(card),empty);
     if (!data.length) {list.textContent='No organizers pending.';return;}
     filter();
@@ -216,6 +241,16 @@ export function organizerCalls(client:SupabaseClient, toast:(text:string,error?:
   };
   return {
     open(){if(list.querySelector('form'))return;root.classList.remove('hidden');void load();},
-    close(){generation++;root.classList.add('hidden');list.replaceChildren();search.value='';},
+    async check(){
+      if(document.hidden)return;
+      if(!root.closest('.workspace-view')?.classList.contains('hidden')&&!list.querySelector('form,button:disabled')){
+        if(!refresh.disabled)await load(false,true);
+        return;
+      }
+      const request=generation;
+      const {data,error}=await client.rpc('organizer_assignment_count');
+      if(request===generation&&!error)setCount(Number(data));
+    },
+    close(){generation++;root.classList.add('hidden');list.replaceChildren();search.value='';signature='';scope(false);setCount(0);},
   };
 }

@@ -507,6 +507,7 @@ async function enterAuthenticatedWorkspace(user:User):Promise<void> {
     loadReadNotifications();
     if(row.staff_role==='assistant'){
       calls??=organizerCalls(supabase,showToast);
+      void calls.check();
       tickets=[];profilesDirectory=[];selectedTicketId='';
       showWorkspace();
       return;
@@ -1398,7 +1399,8 @@ async function initialize():Promise<void> {
   window.addEventListener('resize',recheckDevice);
   wireEvents();startTicketReplySync();updateLocalGreeting();window.setInterval(updateLocalGreeting,60000);window.setInterval(()=>void verifyCurrentAccess(),60000);window.addEventListener('focus',()=>{void verifyCurrentAccess();void syncTicketEmailReplies(false);if(currentProfile&&!document.querySelector('dialog[open]'))void refreshTicketData();});window.addEventListener('pageshow',()=>startTicketReplySync());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void syncTicketEmailReplies(false);});
   window.setInterval(async()=>{
-    if(!supabase||!currentProfile||currentProfile.role==='client'||currentProfile.staffRole==='assistant'||document.hidden)return;
+    if(!supabase||!currentProfile||currentProfile.role==='client'||document.hidden)return;
+    if(currentProfile.staffRole==='assistant'){void calls?.check();return;}
     const {data,error}=await supabase.from('portal_tickets').select('id,assigned_to,reviewer_id,submitted_for_review_at');
     if(!error&&data&&(data.length!==tickets.length||data.some(r=>!tickets.some(t=>t.id===r.id&&t.assigneeId===r.assigned_to&&t.reviewerId===(r.reviewer_id||'')&&!!t.submitted===!!r.submitted_for_review_at))))await refreshTicketData();
   },15000);

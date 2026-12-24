@@ -25,8 +25,8 @@ const mobileSessions=new Set();
 const organizerKeys='employment capital_gains property rental self_employment interest_dividends retirement digital_assets foreign_activity dependents unemployment state_refund disability_benefits gambling cancelled_debt estimated_payments'.split(' ');
 const organizerAnswers=Object.fromEntries(organizerKeys.filter(key=>!['employment','state_refund'].includes(key)).map(key=>[key,['interest_dividends','capital_gains'].includes(key)]));
 const drafts=['Jordan Taylor','Mira Singh','Dylan Stone','Jamie Green','Avery Park'].map((full_name,i)=>({
-  client_id:crypto.randomUUID(),full_name,opened:new Set(),
-  saved:i===2?Object.fromEntries(organizerKeys.map(k=>[k,false])):Object.fromEntries(Object.entries(organizerAnswers).slice(i*3))
+  client_id:crypto.randomUUID(),full_name,opened:new Set(),owner:profiles.find(p=>p.access===(i%2?'assistant2':'assistant')),
+  saved:i===0?{...organizerAnswers,employment:true}:i===2?Object.fromEntries(organizerKeys.map(k=>[k,false])):Object.fromEntries(Object.entries(organizerAnswers).slice(i*3))
 }));
 const ticket={id:'b87f8a09-40af-47fb-b00f-f7de73f63b5c',ticket_number:'ST-002000',requester_id:profiles[4].id,requester_name:'Casey Client',subject:'U.S. tax filing questionnaire',description:'2025 return',country:'United States',tax_year:2025,status:'open',priority:'Normal',updated_at:new Date().toISOString(),assigned_to:profiles[1].id,reviewer_id:profiles[2].id};
 const tickets=[ticket,...['pending_for_review','waiting_for_client','work_in_progress','completed'].map((status,i)=>({...ticket,id:ticket.id.slice(0,-1)+i,ticket_number:'ST-00199'+(9-i),subject:['Investment income review','Missing W-2 form','Rental property expenses','Federal return'][i],description:['Review brokerage statements','Awaiting the second W-2','Confirm deductible expenses','Filing complete'][i],requester_name:['Maya Patel','Jordan Lee','Avery Wilson','Sam Rivera'][i],priority:['High','Normal','Urgent','Low'][i],status,updated_at:new Date(Date.now()-3600000*(i+1)).toISOString()}))];
@@ -129,8 +129,14 @@ const server=await createServer({cacheDir:'node_modules/.vite-assignments',serve
      return json({name:t.requester_name,year:t.tax_year,country:t.country,submitted:t.updated_at,birth:'1991-09-16',visa:'H1B',occupation:'Employed',marital:'Single',taxType:'SSN',answers:{...organizerAnswers,employment:true,state_refund:false}});
    }
    if(path==='/rest/v1/portal_profiles'||path==='/rest/v1/profiles')return json(req.headers.accept?.includes('vnd.pgrst.object')?self:profiles.map(p=>self.role==='admin'||p===self?p:{...p,email:'',phone:null,job_title:null}));
-   if(/^\/rest\/v1\/rpc\/(organizer_calls|open_organizer_for_call|release_organizer_call|save_organizer_answers)$/.test(path)){
+   if(/^\/rest\/v1\/rpc\/(organizer_queue|organizer_assignment_count|organizer_calls|open_organizer_for_call|release_organizer_call|save_organizer_answers)$/.test(path)){
      if(self.staff_role!=='assistant'||!self.active||self.removed_at)return json({message:'Access denied'},403);
+     if(rpc==='organizer_assignment_count')return json(drafts.filter(d=>d.owner.id===self.id).length);
+     if(rpc==='organizer_queue')return json(drafts.map(d=>{
+       const missing=organizerKeys.filter(k=>!(k in d.saved));
+       return {client_id:d.client_id,full_name:d.full_name,missing,owner_name:d.owner.full_name,assigned_to_me:d.owner.id===self.id,
+         current_level:organizerKeys.slice(0,10).some(k=>missing.includes(k))?1:missing.length?2:3};
+     }).sort((a,b)=>Number(b.assigned_to_me)-Number(a.assigned_to_me)));
      if(rpc==='organizer_calls')return json(drafts.map(d=>({client_id:d.client_id,full_name:d.full_name,missing:organizerKeys.filter(k=>!(k in d.saved)),mine:d.opened.has(self.id)})));
      const {client,answers,original}=await posted();
      const draft=drafts.find(d=>d.client_id===client);

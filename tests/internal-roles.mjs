@@ -30,6 +30,18 @@ await deny("update profiles set role='admin' where id="+client);
 await run(`update profiles set role='admin' where id=${admin};
 update profiles set role='team',staff_role=case id when ${prep} then 'preparer' when ${assist} then 'assistant' else 'reviewer' end where id not in (${client},${admin});
 insert into tax_organizer_signups(id,email,user_id,answers) values(gen_random_uuid(),'client@example.org',${client},'{"countryCode":"+1","phone":"000"}');`);
+// Assignment starts at signup and survives the client leaving midway through Level 2.
+await count(`organizer_assignments where client_id=${client} and assistant_id=${assist}`,1);
+// Only unassigned drafts move when a new assistant becomes available.
+await run("begin");
+await run(`update profiles set active=false where id=${assist};`);
+await count('organizer_assignments',0);
+await run(`update profiles set staff_role='assistant' where id=${other};
+  update profiles set active=true where id=${assist};`);
+await count(`organizer_assignments where assistant_id=${other}`,1);
+await run(`update profiles set staff_role='reviewer' where id=${other};`);
+await count(`organizer_assignments where assistant_id=${assist}`,1);
+await run("rollback");
 await act(client);
 const edit=(id,from,to,name='Customer',phone='202-555-0101')=>
   `select edit_user_profile(${id},'${from}','${to}','${name}','${phone}','Manager')`;
@@ -228,6 +240,10 @@ const saveCall = (patch,original={}) => `select save_organizer_answers(${client}
 for(const who of [prep,review,admin,client]){
   await act(who);
   await deny(openCall);
+  await count('organizer_queue()',0);
+  await count('organizer_assignment_count() n where n=0',1);
+  await deny('select assign_pending_organizers()');
+  await deny('select * from organizer_assignments');
   await deny(saveCall({state_refund:true}));
 }
 await run(`reset role; update profiles set role='team',staff_role='assistant' where id=${other}`);
@@ -237,10 +253,22 @@ const fresh=await request(other);
 await run("select manage_staff_login('approve',"+fresh+")");
 await act(other);
 await count('organizer_calls()',1);
+await count('organizer_queue() where not assigned_to_me and owner_name is not null',1);
+await count('organizer_assignment_count() n where n=0',1);
 await deny(saveCall({employment:true},{employment:false}));
 await run(openCall);
 await act(assist);
 await count('organizer_calls() where mine',1);
+await count('organizer_queue() where assigned_to_me and current_level=1',1);
+await count('organizer_assignment_count() n where n=1',1);
+await deny('select * from organizer_assignments');
+await run("begin");
+await act(client);
+await run(`select save_tax_filing_answers(${client},1,(select jsonb_object_agg(k,false) from unnest(filing_keys(1)) k),true);
+  select save_tax_filing_answers(${client},2,'{"state_refund":true}',false);`);
+await act(assist);
+await count('organizer_queue() where assigned_to_me and current_level=2 and cardinality(missing)>0',1);
+await run('rollback');
 await deny(saveCall({bank_method:true}));
 await deny(saveCall({occupation:'new job'}));
 await deny(saveCall({state_refund:'yes'}));
@@ -261,10 +289,12 @@ await run(`select save_organizer_answers(${client},(select jsonb_object_agg(k,fa
 await count('organizer_calls() where mine and cardinality(missing)=0',1);
 await act(assist);
 await count('organizer_calls() where not mine and cardinality(missing)=0',1);
+await count('organizer_queue() where assigned_to_me and current_level=3',1);
 await run(openCall);
 await act(client);
 await count("tax_filing_questionnaires where level_one_answers->>'property'='true' and level_two_completed_at is not null and level_one_completed_at is not null and submitted_at is null",1);
 await run(`reset role; update tax_filing_questionnaires set submitted_at=now() where client_id=${client}`);
+await count('organizer_assignments',0);
 await count(`organizer_call_log where assistant_id=${assist} and fields @> array['employment','state_refund']`,1);
 await act(other);
 await count('organizer_calls()',0);

@@ -323,3 +323,10 @@ body:not([data-role=admin]) #portalApp [data-view=reports]{display:none!importan
 #leadsView .ld-discard .ld-drop:hover{background:#a51f34}
 #leadsView .ld-discard button:focus-visible{outline:3px solid #8472ed;outline-offset:3px}
 @media(max-width:420px){.ld-discard-actions{flex-direction:column}#leadsView .ld-discard{padding:22px}}
+
+#assignedDraftCount[hidden]{display:none!important}
+#callWorkspace .call-scope{display:flex;gap:22px;margin-bottom:18px;border-bottom:1px solid #dcdfea}
+#callWorkspace .call-scope button{padding:0 0 12px;color:#606580;background:none;font-size:15px;border-radius:0;border-bottom:3px solid transparent}
+#callWorkspace .call-scope button[aria-pressed=true]{color:#4f42bc;border-color:currentColor}
+#callWorkspace .call-scope button:hover{color:#4033ac}
+#callList .call-card[data-assigned=true] .call-head span{color:#5041b4;font-weight:600}
