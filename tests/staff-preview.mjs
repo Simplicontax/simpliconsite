@@ -16,7 +16,7 @@ profiles.push({...profiles[1],id:crypto.randomUUID(),access:'preparer2',full_nam
  {...profiles[2],id:crypto.randomUUID(),access:'reviewer2',full_name:'Lena Chen',email:'lena@simplicontax.com'},
  {...profiles[0],id:crypto.randomUUID(),access:'admin2',full_name:'Tara Roy',email:'tara@simplicontax.com'});
 profiles.push({...profiles[3],id:crypto.randomUUID(),access:'assistant2',full_name:'Mia Chen',email:'mia@simplicontax.com'});
-const leadHandler=previewLeads(profiles);
+const leadHandler=previewLeads(profiles,()=>tickets);
 const encode=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
 const tokens=new Map();
 const signIns=new Map();
@@ -121,7 +121,7 @@ const server=await createServer({cacheDir:'node_modules/.vite-assignments',serve
    const visible=tickets.filter(t=>self.role==='client'?self.id===t.requester_id:self.staff_role==='reviewer'?t.reviewer_id===self.id:t.assigned_to===self.id);
    const has=id=>visible.some(t=>t.id===id);
    const rpc=path.split('/').pop();
-   if(['list_leads','distribute_leads','log_lead_call','assign_leads','import_leads','lead_assistants'].includes(rpc))return leadHandler(rpc,self,posted,url,json);
+   if(['admin_work_reports','archive_unanswered_lead','list_leads','distribute_leads','log_lead_call','assign_leads','import_leads','lead_assistants'].includes(rpc))return leadHandler(rpc,self,posted,url,json);
    if(rpc==='ticket_client_details'){
      const {p_ticket}=await posted();
      const t=visible.find(t=>t.id===p_ticket);

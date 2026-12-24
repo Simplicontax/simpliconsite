@@ -335,6 +335,33 @@ for(const who of [admin,client,assist,other,prep,review]){
     if(details?.visa!=='F1'||details.answers.employment!==true||/email|phone|address|encrypted|hidden|bank/i.test(JSON.stringify(details)))throw Error('Ticket details mismatch');
   }else if(details)throw Error('Unassigned ticket details leaked');
 }
+// Only a third or subsequent attempt on an assigned, open lead may end follow-ups.
+for(const who of [client,prep,review,other,assist]){
+  await act(who);await deny('select admin_work_reports()');
+}
+const pendingLead=(await db.query('select id,revision from list_leads() where response is null limit 1')).rows[0];
+const pendingId="'"+pendingLead.id+"'";
+let attemptRev=pendingLead.revision;
+const archiveCall=(response='Voice Mail',version=attemptRev)=>`select archive_unanswered_lead(${pendingId},${version},'${response}','No reply')`;
+for(let i=0;i<2;i++){
+  await deny(archiveCall());
+  await run(`select log_lead_call(${pendingId},${attemptRev++},'Voice Mail',null,null,now()+interval '1 day',null)`);
+}
+for(const who of [client,prep,review,other,admin]){
+  await act(who);await deny(archiveCall());
+}
+await act(assist);
+await deny(archiveCall('Call Answered'));await deny(archiveCall('Voice Mail',attemptRev-1));
+await run(archiveCall());await deny(archiveCall());
+await count(`list_leads(${pendingId}) where outcome='Unanswered' and follow_up is null and history->0->>'outcome'='Unanswered'`,1);
+await act(admin);
+const summary=(await db.query('select admin_work_reports() as data')).rows[0].data;
+const totalRows=groups=>groups.reduce((total,row)=>total+row.total,0);
+if(totalRows(summary.leads)!==4||totalRows(summary.tickets)<1||!summary.leads.some(row=>row.stage==='Unanswered')||
+   !summary.leads.some(row=>row.stage==='Questionnaire filled')||/email|phone|comment|requester|subject|assistant_id|assigned_to/i.test(JSON.stringify(summary)))throw Error('Report totals or privacy mismatch');
+const futureReport=(await db.query("select admin_work_reports(now()+interval '1 day',null) as data")).rows[0].data;
+if(futureReport.leads.length||futureReport.tickets.length)throw Error('Report date filter mismatch');
+await deny('select admin_work_reports(now(),now())');
 await act(admin);await run("select manage_staff_login('revoke_all')");
 await count('admin_staff_logins()',0);
 for(const member of [prep,review,assist,other]){

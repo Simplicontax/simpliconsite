@@ -1,5 +1,6 @@
 import { previewDocument, closePreview } from './file-viewer';
 import { mountAssistant } from './assistant';
+import { reports } from './reports';
 import { createLeadDesk, showClientDetails } from './leads';
 import { organizerCalls } from './organizer-calls';
 import { staffLogins } from './staff-logins';
@@ -15,7 +16,8 @@ const accessNames = {admin:'Administrator',preparer:'Tax expert · Preparer',rev
 let calls:ReturnType<typeof organizerCalls>|undefined;
 type Role = 'client' | 'team' | 'admin';
 type TicketStatus = 'new' | 'open' | 'work_in_progress' | 'pending' | 'pending_for_review' | 'waiting_for_client' | 'completed' | 'waiting_on_client' | 'in_review' | 'ready_for_review' | 'complete';
-type WorkspaceView = 'tickets' | 'documents' | 'users' | 'intake' | 'logins' | 'leads' | 'calls';
+type WorkspaceView = 'tickets' | 'documents' | 'users' | 'intake' | 'logins' | 'leads' | 'calls' | 'reports';
+let reporting:ReturnType<typeof reports>|undefined;
 let leads:ReturnType<typeof createLeadDesk>|undefined;
 let loginAdmin:ReturnType<typeof staffLogins>|undefined;
 let waitingUser:User|undefined;
@@ -309,7 +311,7 @@ function finishBootstrap(showAuth=false):void {
   document.body.classList.remove('app-initializing');el<HTMLElement>('appBootstrap').classList.add('hidden');
   if(showAuth){
     stopWaiting();
-    loginAdmin?.stop();leads?.close();leads=undefined;
+    loginAdmin?.stop();reporting?.close();leads?.close();leads=undefined;
     document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach(dialog=>dialog.close());
     closeNotifications();
     el<HTMLDialogElement>('profileDialog').close();
@@ -548,7 +550,8 @@ function showWorkspace():void {
   if(!tickets.some((ticket)=>ticket.id===selectedTicketId))selectedTicketId=tickets[0]?.id??'';
   if(currentProfile.staffRole==='assistant'){switchView('leads');return;}
   renderAssigneeOptions();renderUserDirectory();renderAll();
-  switchView(currentProfile.role==='admin' && location.hash==='#leads'&&!new URLSearchParams(location.search).has('ticket')?'leads':'tickets');
+  const destination=currentProfile.role==='admin'&&!new URLSearchParams(location.search).has('ticket')?location.hash:'';
+  switchView(destination==='#leads'?'leads':destination==='#reports'?'reports':'tickets');
   if(currentProfile.role==='admin'&&supabase){
     loginAdmin??=staffLogins(supabase,showToast);
     loginAdmin.start();
@@ -999,7 +1002,11 @@ function switchView(view:WorkspaceView):void {
   const assistant=currentProfile?.staffRole==='assistant';
   const admin=currentProfile?.role==='admin';
   if(!currentProfile || (assistant && view!=='leads'&&view!=='calls') || (view==='calls'&&!assistant) || (view==='leads'&&!assistant&&!admin))return;
-  if(!el('leadsView').classList.contains('hidden') && leads && !leads.leave())return;
+  if(view==='reports'&&!admin)return;
+  if(!el('leadsView').classList.contains('hidden') && leads && !leads.leave(()=>switchView(view)))return;
+  if(view==='reports'&&supabase){
+    reporting??=reports(supabase);reporting.open();
+  }else reporting?.close();
   if(view==='calls')calls?.open();
   if(view==='leads' && supabase){
     leads??=createLeadDesk(supabase,admin,showToast);
@@ -1008,7 +1015,7 @@ function switchView(view:WorkspaceView):void {
   if((view==='users'||view==='logins')&&currentProfile?.role!=='admin'){showToast('Only the administrator can manage users.',true);return;}
   document.querySelectorAll<HTMLElement>('.workspace-view').forEach((panel)=>panel.classList.toggle('hidden',panel.id!==`${view}View`));
   document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((button)=>button.classList.toggle('active',button.dataset.view===view));
-  const heading=({tickets:'Tickets',documents:'Documents',users:'Users and access',logins:'Staff sign-ins',intake:'Getting started',calls:'Questionnaires',leads:'Leads'})[view];
+  const heading=({tickets:'Tickets',documents:'Documents',users:'Users and access',logins:'Staff sign-ins',intake:'Getting started',calls:'Questionnaires',leads:'Leads',reports:'Reports'})[view];
   document.title=heading+' | Simplicon Tax';
   el<HTMLElement>('deskHeading').textContent=heading;
   if(view==='logins')void loginAdmin?.refresh();

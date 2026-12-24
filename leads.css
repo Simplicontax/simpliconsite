@@ -210,3 +210,116 @@ dialog.lead-modal header button,#leadsView dialog.lead-modal header button{font-
 #ldPeople label.ld-all{position:sticky;top:-4px;background:white;border-bottom:1px solid #ececf5;border-radius:5px 5px 0 0;z-index:1}
 #ldPeople .ld-all:has(input:checked){background:#efedff}
 #leadsView .ld-split input{width:100px}
+/* Lead overview */
+.ld-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+#leadsView .ld-overview button{--ink:#2963b4;--wash:#eaf3ff;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr auto;align-items:center;gap:4px 10px;text-align:left;padding:18px 20px;min-width:0;color:#525973;font:600 15px/1.35 'DM Sans',sans-serif;border:1px solid #dddfea;border-radius:15px;background:white;box-shadow:0 3px 7px #20223b05;transition:border-color .15s,box-shadow .15s}
+#leadsView .ld-overview button[data-tab="2"]{--ink:#6550c9;--wash:#efecff}
+#leadsView .ld-overview button[data-tab="4"]{--ink:#12745d;--wash:#def7ef}
+#leadsView .ld-overview button[data-tab="5"]{--ink:#9c5327;--wash:#fff0e3}
+#leadsView .ld-overview button:hover{border-color:var(--ink);box-shadow:0 5px 14px #20223b0c}
+#leadsView .ld-overview button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:linear-gradient(115deg,#fff 55%,var(--wash))}
+.ld-symbol{grid-area:1/2/3/3;align-self:start;display:grid;place-items:center;width:40px;height:40px;background:var(--wash);color:var(--ink);border-radius:12px}
+.ld-symbol svg{width:22px;height:22px}
+.ld-overview strong{color:#202440;font:750 32px/1.25 Manrope,sans-serif;letter-spacing:-1px}
+#leadsView .ld-overview small{grid-column:1/-1;margin-top:1px;font-size:13px}
+.ld-overview em{font-style:normal;color:#b53a44;font-weight:600}
+#leadsView>.ld-panel{border:1px solid #dfe1eb}
+.ld-list-label{display:flex;align-items:center;justify-content:space-between;padding:19px 22px 0;gap:10px}
+#leadsView .ld-list-label h3{display:flex;gap:9px;align-items:center}
+.ld-list-label h3 span{font:650 13px/22px 'DM Sans',sans-serif;color:#5145ab;background:#eeecff;border-radius:7px;padding:1px 9px}
+#leadsView .ld-list-label .ld-link{display:flex;align-items:center;gap:6px;align-self:center;font-size:13px}
+.ld-list-label .ld-link svg{width:15px}
+.ld-list-label+.ld-bar{padding:15px 22px 20px}
+#leadsView .ld-status[data-state=Unanswered]{background:#fff0e3;color:#96471f}
+#leadsView .ld-log .ld-archive-check{flex-direction:row;align-items:flex-start;gap:10px;background:#f6f5fe;padding:14px;border-radius:10px;cursor:pointer}
+#leadsView .ld-log .ld-archive-check[hidden]{display:none}
+#leadsView .ld-archive-check input{margin-top:3px}
+.ld-attempts{margin:-10px 0 0;color:#686384;font-size:14px}
+@media(max-width:1100px){
+  .ld-overview{gap:10px}
+  #leadsView .ld-overview button{padding:14px;gap:3px 4px;font-size:14px}
+  .ld-symbol{width:31px;height:31px;border-radius:9px}
+  .ld-symbol svg{width:18px;height:18px}
+}
+@media(max-width:830px){
+  .ld-overview{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ld-list-label,.ld-list-label+.ld-bar{padding-inline:15px}
+}
+@media(max-width:500px){
+  #leadsView .ld-overview button{padding:12px;grid-template-columns:1fr;align-content:start;font-size:14px}
+  #leadsView .ld-overview small{font-size:12px;line-height:1.3}
+  .ld-overview strong{font-size:26px}
+  .ld-symbol{display:none}
+}
+/* Administrative reports */
+body:not([data-role=admin]) #portalApp [data-view=reports]{display:none!important}
+#portalApp #reportsView:not(.hidden),.rp-body{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;color:#20243e;font:14px/1.5 'DM Sans',sans-serif}
+#portalApp #reportsView:not(.hidden){padding-block:28px 52px}
+#reportsView h3{font:700 17px/1.4 Manrope,sans-serif;margin:0}
+#reportsView :is(select,button){font:600 14px 'DM Sans',sans-serif;color:#3a3f5f;cursor:pointer;padding:10px 14px;border:1px solid #d9ddea;border-radius:9px;background:white}
+#reportsView button{background:#5446c5;color:white;border-color:transparent}
+.rp-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:21px 0}
+.rp-summary>div{display:grid;gap:5px;padding:0 24px}
+.rp-summary>div+div{border-left:1px solid #e7e7f0}
+.rp-summary span{font-weight:600;color:#646a82}
+.rp-summary strong{font:750 30px Manrope,sans-serif;letter-spacing:-1px}
+.rp-summary>div:nth-child(2) strong{color:#4f40bd}
+.rp-summary>div:nth-child(4) strong{color:#12745d}
+.rp-summary small,.rp-line small{font-size:13px;color:#676e88}
+.rp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.report-chart{padding:22px 24px}
+#reportsView .report-chart h3{margin-bottom:20px}
+.rp-line{display:grid;align-items:center;grid-template-columns:145px 1fr minmax(32px,auto) 56px;gap:12px;font-size:14px}
+.rp-line+.rp-line{margin-top:13px}
+.rp-line>div{background:#f0f1f6;border-radius:8px;overflow:hidden;height:9px}
+.rp-line i{display:block;height:100%;background:#7261d5;border-radius:8px}
+.rp-grid section:nth-child(2) .rp-line i{background:#16877b}
+.rp-line b,.rp-line small{text-align:right;font-variant-numeric:tabular-nums}
+.rp-table header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 22px;flex-wrap:wrap}
+.rp-scroll{overflow:auto}
+.rp-table table{width:100%;text-align:right;white-space:nowrap;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.rp-table :is(th,td){padding:13px 22px;border-top:1px solid #ebedf4}
+.rp-table th:first-child{text-align:left}
+.rp-table thead{color:#686e85;font-size:13px;background:#f8f9fc}
+.rp-table tbody th,.rp-table thead th{font-weight:600}
+.rp-table tfoot{background:#fafaff;font-weight:700}
+.rp-table td:last-child{font-weight:650;color:#5243c3}
+@media(max-width:1490px){
+ body[data-role=admin] #portalApp .portal-topbar .topbar-heading{display:none}
+ body[data-role=admin] #portalApp .portal-nav-item{padding-inline:9px;gap:6px}
+}
+@media(max-width:1290px){
+ body[data-role=admin] #portalApp .portal-nav-item .nav-icon,body[data-role=admin] #portalApp .account-menu-copy{display:none}
+}
+@media(max-width:1000px){
+ .rp-grid{grid-template-columns:1fr}
+ .rp-summary>div{padding-inline:16px}
+ body[data-role=admin] #portalApp .portal-nav-item b{display:none}
+}
+@media(max-width:760px){
+ .rp-summary{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}
+ .rp-summary>div:nth-child(3){border:0}
+ .rp-summary strong{font-size:25px}
+ .rp-summary>div,.report-chart,.rp-table header{padding-inline:14px}
+ .rp-line{grid-template-columns:118px minmax(20px,1fr) auto 44px;gap:7px;font-size:13px}
+ .rp-table :is(th,td){padding:12px 14px}
+ body[data-role=admin] #portalApp .portal-nav{max-width:100%;gap:2px}
+ body[data-role=admin] #portalApp .portal-nav .portal-nav-item{padding-inline:clamp(4px,calc(5vw - 15px),9px)}
+}
+@media(max-width:379px){
+ body[data-role=admin] #portalApp .portal-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ body[data-role=admin] #portalApp .portal-nav .portal-nav-item{grid-row:auto}
+}
+
+/* Unsaved call or follow-up */
+#leadsView .ld-discard{width:min(428px,calc(100% - 32px));margin:auto;padding:26px;box-sizing:border-box;border:0;border-radius:18px;background:white;color:#202440;box-shadow:0 20px 65px #17163136;text-align:left;overflow-wrap:anywhere}
+.ld-discard::backdrop{background:#16182f69;backdrop-filter:blur(3px)}
+.ld-discard-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#fff2dd;color:#a65908}
+#leadsView .ld-discard h2{font:750 22px/1.35 Manrope,sans-serif;letter-spacing:-.5px;margin:17px 0 8px}
+#leadsView .ld-discard p{font:400 15px/1.55 'DM Sans',sans-serif;color:#5b6077;margin:0}
+.ld-discard-actions{display:flex;gap:12px;margin-top:24px}
+#leadsView .ld-discard .ld-btn{flex:1;font-size:15px;min-height:44px}
+#leadsView .ld-discard .ld-drop{background:#b92d42;border-color:#b92d42;color:white}
+#leadsView .ld-discard .ld-drop:hover{background:#a51f34}
+#leadsView .ld-discard button:focus-visible{outline:3px solid #8472ed;outline-offset:3px}
+@media(max-width:420px){.ld-discard-actions{flex-direction:column}#leadsView .ld-discard{padding:22px}}

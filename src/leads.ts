@@ -8,13 +8,25 @@ type Entry=Call & {author:string;created_at:string;other:string;comment:string};
 type Lead=Call & {id:string;full_name:string;phone:string;email:string;source:string;notes:string;assistant_id:string;owner_name:string;created_at:string;updated_at:string;revision:number;history:Entry[]|null};
 const responses=['Line Busy','Switched Off','Voice Mail','Call Answered','Wrong Number'];
 const outcomes=['Follow up','Questionnaire filled','Not interested','Other'];
-const tabs=['All leads','Active','Follow up','Not interested','Closed'];
+const tabs=['All leads','Fresh leads','Follow up','Not interested','Positive leads','Archived'];
+const missed=['Line Busy','Voice Mail','Switched Off'];
+const archiveReasons=['Wrong Number','Not interested','Unanswered'];
+const archived=(l:Call)=>l.response==='Wrong Number'||l.outcome==='Not interested'||l.outcome==='Unanswered';
+function priorAttempts(l:Lead){
+  let n=0;
+  for(const entry of l.history??[]){
+    if(archived(entry)||entry.outcome==='Questionnaire filled')break;
+    if(entry.response!=='Reassigned'&&entry.follow_up)n++;
+  }
+  return n;
+}
 const esc=(s:unknown)=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const initials=(name:string)=>esc(name.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase());
 const date=(s:string|null)=>s?new Date(s).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}):'—';
 const options=(items:string[],current='')=>items.map(i=>`<option ${current===i?'selected':''}>${esc(i)}</option>`).join('');
 const isFinal=(outcome:string|null)=>outcome==='Not interested'||outcome==='Questionnaire filled';
-const bucket=(c:Call)=>c.outcome==='Not interested'?3:c.outcome==='Questionnaire filled'||c.response==='Wrong Number'?4:c.follow_up?2:1;
+const bucket=(c:Call)=>archived(c)?5:c.outcome==='Questionnaire filled'?4:c.follow_up||c.response?2:1;
+const inBucket=(c:Call,index:number)=>index===0||bucket(c)===index||(index===3&&c.outcome==='Not interested');
 const status=(c:Call)=>c.outcome||c.response||'New';
 function timing(s:string|null){
   if(!s)return '';
@@ -89,12 +101,40 @@ export function createLeadDesk(client:SupabaseClient,admin:boolean,toast:(messag
     timer=window.setInterval(checkUpdates,20000);
     document.addEventListener('visibilitychange',checkUpdates);
   }
-  function leave(){
-    if(dirty&&!confirm('Discard this unsaved call update?'))return false;
-    dirty=false;generation++;stopWatching();
-    find<HTMLDialogElement>('dialog')?.close();root.replaceChildren();selected.clear();return true;
+  // Resume the requested action only on an explicit discard. Escape keeps the draft.
+  function allowDiscard(resume:()=>void){
+    if(!dirty)return true;
+    if(find('dialog')||find('.ld-log')?.inert)return false;
+    const dialog=document.createElement('dialog');
+    dialog.className='ld-discard';
+    dialog.setAttribute('aria-labelledby','ldDiscardTitle');
+    dialog.setAttribute('aria-describedby','ldDiscardText');
+    const draft=find<HTMLSelectElement>('[name=response]').disabled?'follow-up':'call update';
+    dialog.innerHTML=`<div class="ld-discard-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.2a2 2 0 0 1 3.4 0l8 14A2 2 0 0 1 20 21H4a2 2 0 0 1-1.7-2.8zM12 9v4m0 4h.01"/></svg></div>
+      <h2 id="ldDiscardTitle">Discard this ${draft}?</h2>
+      <p id="ldDiscardText">You’ll lose your unsaved changes for <strong>${esc(activeLead?.full_name)}</strong>. Saved call history will stay intact.</p>
+      <div class="ld-discard-actions"><button type="button" class="ld-btn" autofocus>Keep editing</button>
+      <button type="button" class="ld-btn ld-drop">Discard update</button></div>`;
+    root.append(dialog);
+    const [keep,discard]=dialog.querySelectorAll('button');
+    keep.onclick=()=>dialog.close();
+    discard.onclick=()=>{
+      dialog.close();dialog.remove();
+      dirty=false;resume();
+    };
+    dialog.onclose=()=>dialog.remove();
+    dialog.showModal();
+    return false;
   }
-  function close(){dirty=false;leave();all=[];staff=[];}
+  function clearDesk(){
+    dirty=false;generation++;stopWatching();
+    find<HTMLDialogElement>('dialog')?.close();root.replaceChildren();selected.clear();
+  }
+  function leave(resume:()=>void){
+    if(!allowDiscard(resume))return false;
+    clearDesk();return true;
+  }
+  function close(){clearDesk();all=[];staff=[];}
   async function open(manual=false){
     const version=++generation;
     stopWatching();
@@ -132,15 +172,35 @@ export function createLeadDesk(client:SupabaseClient,admin:boolean,toast:(messag
     }
   }
 
+  function dashboard(){
+    const cards=[
+      [1,'Fresh leads','No calls logged','M15 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M19 7v6m-3-3h6'],
+      [2,'In progress','Follow-ups','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2'],
+      [4,'Positive leads','Questionnaires filled','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 6-6'],
+      [5,'Archived','Declined or unreachable','M4 9h16v11H4zM3 4h18v5H3zM10 13h4']
+    ] as const;
+    const overdue=all.filter(l=>timing(l.follow_up)==='Overdue').length;
+    return `<div class="ld-overview">${cards.map(([index,name,subtitle,path])=>{
+      const count=all.filter(l=>bucket(l)===index).length;
+      return `<button data-tab="${index}" aria-pressed="${tab===index}">
+        <span class="ld-symbol">${icon(path)}</span><span>${name}</span><strong>${count}</strong>
+        <small>${subtitle}${index===2&&overdue?` · <em>${overdue} overdue</em>`:''}</small></button>`;
+    }).join('')}</div>`;
+  }
   function list(){
+    const summary=admin?`<div class="ld-list-label"><h3>${tab===2?'In progress':tabs[tab]} <span>${all.filter(l=>inBucket(l,tab)).length}</span></h3>
+        ${tab?`<button class="ld-link" data-tab="0">View all leads ${icon('M5 12h14m-6-6 6 6-6 6')}</button>`:''}</div>`:
+        `<nav class="ld-tabs" aria-label="Lead lists">${tabs.map((t,i)=>`<button data-tab="${i}" aria-pressed="${tab===i}">${t} <b>${all.filter(l=>inBucket(l,i)).length}</b></button>`).join('')}</nav>`;
+
     root.innerHTML=`<div class="lead-heading"><div><h2>${admin?'Leads':'My leads'}</h2>
-      <p>${admin?'Assign prospects and track calls across your team.':'Manage your assigned calls and scheduled follow-ups.'}</p></div>
+      ${admin?'':'<p>Manage your assigned calls and scheduled follow-ups.</p>'}</div>
       <div class="ld-actions"><button class="ld-btn" id="ldRefresh" aria-label="Refresh leads">${refreshIcon}</button>
       ${admin?`<button class="ld-btn primary" id="ldImport">${icon('M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6')}Import Excel</button>`:''}</div></div>
-      <div class="ld-panel"><nav class="ld-tabs" aria-label="Lead lists">${tabs.map((t,i)=>`<button data-tab="${i}" aria-pressed="${tab===i}">${t} <b>${i?all.filter(l=>bucket(l)===i).length:all.length}</b></button>`).join('')}</nav>
+      ${admin?dashboard():''}
+      <div class="ld-panel">${summary}
       <div class="ld-bar"><label class="ld-search">${icon('M20 20l-5-5M17 10A7 7 0 1 1 3 10a7 7 0 0 1 14 0')}<input type="search" aria-label="Search leads" placeholder="Search name, phone or source" value="${esc(search)}"></label>
       ${admin?`<select id="ldOwner" aria-label="Filter by assistant"><option value="">All assistants</option>${staffOptions(owner)}</select>`:''}
-      <select id="ldFilter" aria-label="Filter leads"><option value="">${tab===2?'All dates':'All responses'}</option>${options(tab===2?['Overdue','Due today','Upcoming']:['New',...responses,...outcomes],filter)}</select>
+      <select id="ldFilter" aria-label="Filter leads"><option value="">${tab===2?'All dates':'All responses'}</option>${options(tab===2?['Overdue','Due today','Upcoming']:tab===5?archiveReasons:['New',...responses,...outcomes,'Unanswered'],filter)}</select>
       <button id="ldReset" class="ld-link">Reset</button></div>
       <div id="ldRows"></div></div>`;
     find('#ldRefresh').onclick=()=>void open(true);
@@ -148,19 +208,19 @@ export function createLeadDesk(client:SupabaseClient,admin:boolean,toast:(messag
       find('#ldImport').onclick=()=>assignmentDialog();
       find<HTMLSelectElement>('#ldOwner').onchange=e=>{owner=(e.target as HTMLSelectElement).value;resetRows();};
     }
-    buttons('[data-tab]').forEach(b=>b.onclick=()=>{tab=Number(b.dataset.tab);search=filter='';page=0;selected.clear();list();});
+    buttons('[data-tab]').forEach(b=>b.onclick=()=>{const next=Number(b.dataset.tab);tab=admin&&tab===next?0:next;search=filter=owner='';page=0;selected.clear();list();});
     find<HTMLInputElement>('input').oninput=e=>{search=(e.target as HTMLInputElement).value;resetRows();};
     find<HTMLSelectElement>('#ldFilter').onchange=e=>{filter=(e.target as HTMLSelectElement).value;resetRows();};
-    find('#ldReset').onclick=()=>{search=filter=owner='';page=0;selected.clear();list();};
+    find('#ldReset').onclick=()=>{search=filter=owner='';if(admin)tab=0;page=0;selected.clear();list();};
     renderRows();
     watch();
   }
   function resetRows(){page=0;selected.clear();renderRows();}
   function renderRows(){
-    const matches=all.filter(l=>(!tab||bucket(l)===tab)&&(!owner||l.assistant_id===owner)&&
+    const matches=all.filter(l=>inBucket(l,tab)&&(!owner||l.assistant_id===owner)&&
       (!filter||[l.response,l.outcome,status(l),timing(l.follow_up)].includes(filter))&&
       [l.full_name,l.phone,l.source,l.email].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
-    matches.sort((a,b)=>tab===2?Date.parse(a.follow_up!)-Date.parse(b.follow_up!):Date.parse(b.updated_at)-Date.parse(a.updated_at)||a.full_name.localeCompare(b.full_name));
+    matches.sort((a,b)=>tab===2?(a.follow_up?Date.parse(a.follow_up):Infinity)-(b.follow_up?Date.parse(b.follow_up):Infinity):Date.parse(b.updated_at)-Date.parse(a.updated_at)||a.full_name.localeCompare(b.full_name));
     page=Math.max(0,Math.min(page,Math.ceil(matches.length/25)-1));
     const rows=matches.slice(page*25,page*25+25);
     const check=(id:string,name:string,checked:boolean)=>admin?`<input type="checkbox" aria-label="${esc(name)}" data-check="${id}" ${checked?'checked':''}>`:'';
@@ -357,17 +417,20 @@ export function createLeadDesk(client:SupabaseClient,admin:boolean,toast:(messag
     if(version!==generation)return;
     const l:Lead=data?.[0];
     if(error||!l){dirty=false;toast('This lead is unavailable.',true);void open();return;}
+    const attempts=priorAttempts(l);
+    const canArchive=!admin&&!!l.follow_up&&attempts>=2;
+    const readOnly=archived(l)&&!admin;
     window.scrollTo(0,0);
     root.innerHTML=`<div class="ld-profile ld-panel">
         <div class="ld-identity">
           <button type="button" id="ldBack" aria-label="Back to ${tabs[tab]}" title="Back to ${tabs[tab]}">${icon('M20 12H4m7-7-7 7 7 7')}</button>
           <span class="ld-avatar">${initials(l.full_name)}</span>
           <div><div class="ld-trail"><button id="ldListName">${tabs[tab]}</button>${icon('M9 5l7 7-7 7')}Lead details</div>
-          <h2>${esc(l.full_name)}</h2><small>${bucket(l)===3||l.response==='Wrong Number'?esc(l.phone):`<a href="tel:${esc(l.phone)}">${esc(l.phone)}</a>`}</small></div>${tag(l)}
+          <h2>${esc(l.full_name)}</h2><small>${archived(l)?esc(l.phone):`<a href="tel:${esc(l.phone)}">${esc(l.phone)}</a>`}</small></div>${tag(l)}
         </div>
         <div class="ld-actions">
           ${admin?'<button class="ld-btn" id="ldAssignOne">Reassign</button>':''}
-          ${bucket(l)!==3&&l.response!=='Wrong Number'?`<button class="ld-btn primary" id="ldSchedule">${calendarIcon}${l.follow_up?'Reschedule':'Schedule follow-up'}</button>`:''}
+          ${!archived(l)?`<button class="ld-btn primary" id="ldSchedule">${calendarIcon}${l.follow_up?'Reschedule':'Schedule follow-up'}</button>`:''}
         </div></div>
       <div class="ld-columns"><div>
         <section class="ld-panel ld-section"><h3>Lead details</h3>
@@ -381,23 +444,29 @@ export function createLeadDesk(client:SupabaseClient,admin:boolean,toast:(messag
           ${a.follow_up?`<b>${isFinal(a.outcome)?'Outcome recorded for':'Scheduled for'} ${date(a.follow_up)}</b>`:''}<p>${esc(a.comment)}</p></article>`).join('')}
           <article class="ld-entry"><strong>Lead imported</strong><small>${date(l.created_at)}</small></article>
         </section></div>
-        <form class="ld-panel ld-section ld-log"><h3>Log a call</h3>
+        <form class="ld-panel ld-section ld-log">
+          ${readOnly?`<h3>Archived</h3><p>${esc(status(l))} · No further calls scheduled.</p>`:`<h3>Log a call</h3>
+          ${!admin&&l.follow_up?`<p class="ld-attempts">${attempts} follow-up${attempts===1?'':'s'} logged · Attempt ${attempts+1}</p>`:''}
           <label>Call response<select name="response" required><option value="">Select response</option>${options(responses)}</select></label>
           <label hidden>Outcome<select name="outcome"><option value="">Select outcome</option>${options(outcomes)}</select></label>
           <label hidden>Specify outcome<input name="other" maxlength="200" placeholder="What happened?" pattern=".*\\S.*"></label>
+          ${canArchive?`<label class="ld-archive-check" hidden><input type="checkbox" name="archive"><span>Archive as unanswered<small>End follow-ups and keep the call history.</small></span></label>`:''}
           <div class="ld-when" hidden>
             <label><span id="ldDateLabel">Follow-up date</span><input type="date" name="follow" required></label>
             <label>Time<input type="time" name="time" required></label>
             <small>${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}</small>
           </div>
           <label>Comments<textarea name="comment" rows="5" maxlength="2000" placeholder="Add notes from the conversation…"></textarea></label>
-          <button class="ld-btn primary" type="submit">Save call update</button>
+          <button class="ld-btn primary" type="submit">Save call update</button>`}
         </form></div>`;
     watch(l);
     if(admin)find('#ldAssignOne').onclick=()=>assignmentDialog([id],l);
     find('#ldListName').onclick=()=>find('#ldBack').click();
-    find('#ldBack').onclick=()=>{if(leave())void open();};
+    const back=()=>{if(leave(back))void open();};
+    find('#ldBack').onclick=back;
+    if(readOnly)return;
     const form=find<HTMLFormElement>('.ld-log');
+    const archive=form.querySelector<HTMLInputElement>('[name=archive]');
     const field=(name:string)=>form.elements.namedItem(name) as HTMLInputElement|HTMLSelectElement;
     function conditional(name:string,visible:boolean){
       const control=field(name);
@@ -429,15 +498,23 @@ export function createLeadDesk(client:SupabaseClient,admin:boolean,toast:(messag
         try{follow.showPicker?.();}catch{/* The native calendar remains available in the field. */}
       }
     };
-    if(schedule)schedule.onclick=()=>{
-      if(dirty&&!confirm('Discard the unsaved update and switch forms?'))return;
-      form.reset();dirty=false;toggleSchedule(!scheduling);
+    const switchForm=()=>{
+      if(!allowDiscard(switchForm))return;
+      form.reset();toggleSchedule(!scheduling);
+      baseline=snapshot();
     };
+    if(schedule)schedule.onclick=switchForm;
     function sync(){
       conditional('outcome',field('response').value==='Call Answered');
       conditional('other',field('outcome').value==='Other');
       const response=field('response').value;
-      const scheduled=scheduling||!!response&&response!=='Wrong Number';
+      if(archive){
+        const eligible=!scheduling&&missed.includes(response);
+        archive.disabled=archive.parentElement!.hidden=!eligible;
+        if(!eligible)archive.checked=false;
+        submit.textContent=archive.checked?'Save and archive':scheduling?'Save follow-up':'Save call update';
+      }
+      const scheduled=!archive?.checked&&(scheduling||!!response&&response!=='Wrong Number');
       const final=isFinal(field('outcome').value);
       const dateLabel=find('#ldDateLabel');
       const previous=dateLabel.textContent==='Outcome date';
@@ -454,8 +531,13 @@ export function createLeadDesk(client:SupabaseClient,admin:boolean,toast:(messag
       if(scheduled&&!time.value)time.value='10:00';
     }
     sync();
-    form.oninput=()=>{dirty=true;};
-    form.onchange=e=>{dirty=true;if(e.target===field('response')||e.target===field('outcome'))sync();};
+    const snapshot=()=>JSON.stringify([...new FormData(form)]);
+    let baseline=snapshot();
+    form.oninput=()=>{dirty=snapshot()!==baseline;};
+    form.onchange=e=>{
+      if(e.target===field('response')||e.target===field('outcome')||e.target===archive)sync();
+      dirty=snapshot()!==baseline;
+    };
     form.onsubmit=async e=>{
       e.preventDefault();if(form.inert)return;
       const value=(name:string)=>field(name).value.trim()||null;
@@ -464,15 +546,20 @@ export function createLeadDesk(client:SupabaseClient,admin:boolean,toast:(messag
       const payload={p_id:id,p_revision:l.revision,p_response:scheduling?'Scheduled':value('response'),p_outcome:scheduling?'Follow up':value('outcome'),
         p_other:value('other'),p_follow_up:when?.toISOString()??null,p_comment:value('comment')};
       form.inert=true;
-      const result=await client.rpc('log_lead_call',payload);
+      const finishing=archive?.checked;
+      const result=finishing?await client.rpc('archive_unanswered_lead',{
+        p_id:id,p_revision:l.revision,p_response:payload.p_response,p_comment:payload.p_comment
+      }):await client.rpc('log_lead_call',payload);
       form.inert=false;
       if(!form.isConnected)return;
       if(result.error){toast(result.error.message,true);return;}
       dirty=false;
-      const dest=bucket({response:payload.p_response,outcome:payload.p_outcome,follow_up:payload.p_follow_up});
+      const dest=finishing?5:bucket({response:payload.p_response,outcome:payload.p_outcome,follow_up:payload.p_follow_up});
       toast(scheduling?'Follow-up scheduled.':`Call saved · ${tabs[dest]}`);
       if(!admin||tab!==0)tab=dest;
+      if(!admin&&payload.p_outcome==='Not interested')tab=3;
       page=0;filter=search=owner='';
+      if(!admin&&dest===5){void open();return;}
       void detail(id);
     };
   }
